@@ -45,22 +45,27 @@ def exact(n=96, nu=2000, radius=0.135, t=1.0):
 
 
 def resample(custom, n):
-    """Bilinearly sample a periodic square brush grid at solver cell centers."""
+    """Conservatively project square brush cell averages onto the solver grid."""
     values = np.asarray(custom, dtype=float)
     m = math.isqrt(values.size)
+    if not isinstance(n, int) or n < 1:
+        raise ValueError("Expected positive target grid size")
     if not m or m*m != values.size or np.any(values < 0) or not np.isfinite(values).all():
         raise ValueError("Expected a square grid of finite nonnegative thicknesses")
     values = values.reshape(m, m)
-    pos = (np.arange(n) + 0.5) * m / n - 0.5
-    left = np.floor(pos).astype(int)
-    frac = pos - left
-    right = (left + 1) % m
-    rows = (1 - frac) * values[:, left] + frac * values[:, right]
-    return (1 - frac[:, None]) * rows[left] + frac[:, None] * rows[right]
+    if n == m:
+        return values.copy()  # solve() updates the resulting array in place.
+    # Each target spans m intervals on the common lattice of m*n intervals.
+    # Use separability of the two-dimensional overlap weights.
+    dst = np.arange(n)[:, None] * m
+    src = np.arange(m)[None, :] * n
+    overlap = np.minimum(dst + m, src + n) - np.maximum(dst, src)
+    weights = np.maximum(overlap, 0) / m
+    return weights @ values @ weights.T
 
 
 def initial(n=96, radius=0.135, shape="cap", custom=None):
-    """Initial thickness by point sampling, without a posteriori normalization."""
+    """Presets use cell-center samples. Drawings use projected cell averages."""
     if not isinstance(n, int) or n < 4 or not (math.isfinite(radius) and radius > 0):
         raise ValueError("Invalid grid size or radius")
     if shape == "cap":

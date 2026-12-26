@@ -52,7 +52,7 @@
   function geometry(w, h, o) {
     const tight = w < 365 || h < 292, fs = tight ? 10 : 11.5;
     const isMap = o.type === 'map', scalar = isMap || o.type === 'time';
-    const wideKey = o.vmax < 0.1 || o.signed;
+    const wideKey = o.vmax < 0.1 || o.signed || o.excess;
     const left = (tight ? 39 : 45) + (scalar ? 0 : o.type === 'history' ? 11 : wideKey ? 25 : 10);
     const right = scalar ? (tight ? 54 : 66) + (wideKey ? 15 : 0) : 16;
     const top = isMap ? 18 : o.type === 'history' ? 15 : 29;
@@ -89,7 +89,7 @@
     for (let k = 0; k <= 512; k += 8) ramp.addColorStop(k/512,css(o.lut[k]));
     ctx.fillStyle = ramp; ctx.fillRect(sx,sy,w,len);
     ctx.lineWidth = 0.75; ctx.strokeStyle = '#e5f8ff40'; ctx.strokeRect(sx,sy,w,len);
-    label(ctx,o.signed ? 'Δh (mm)' : 'h (mm)',sx-3,sy-13,fs,ink,'left',0,600);
+    label(ctx,(o.signed ? 'Δ' : '') + (o.excess ? 'dₑ' : 'd') + ' (mm)',sx-3,sy-13,fs,ink,'left',0,600);
     for (let i = 0; i <= 4; ++i) {
       const b = sy + len*(1-i/4);
       const value = H * o.vmax * (o.signed ? i/2-1 : i/4);
@@ -149,7 +149,9 @@
     ctx.strokeStyle = edge ? white : '#faffd8a8'; ctx.lineWidth = edge ? 1.3 : 0.7; ctx.stroke();
   }
   function arrows(ctx,g,o) {
-    const {x,y,W,D} = g, {n,A,B,values:a} = o;
+    const {x,y,W,D} = g, {n,A,B} = o;
+    // The base film still participates in the physical flow in excess view.
+    const a = o.physical || o.values;
     const cells = Math.max(6,Math.floor(W/20)), spacing = W/cells, arrows = [];
     let peak = 0;
     for(let j=0;j<cells;++j) for(let i=0;i<cells;++i) {
@@ -193,16 +195,16 @@
       samples = samples.map(v=>v/factor);
       ymax = Math.max(1,Math.ceil(1.05*peak/factor));
       const power = String(exponent).split('').map(t=>t==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[+t]).join('');
-      title = (o.lang==='ko' ? '체적 상대오차' : '|ΔV| / V₀')+(exponent ? '  (×10'+power+')' : '');
+      title = (o.sampled ? (o.lang==='ko' ? '표본 체적 상대 변화' : 'Sample |ΔV| / V₀') : (o.lang==='ko' ? '체적 상대 변화' : '|ΔV| / V₀'))+(exponent ? '  (×10'+power+')' : '');
     } else {
       samples = Array.from(cut(values),v=>v*H);
       ymax = o.vmax*H;
       ymin = o.signed ? -ymax : 0;
-      title = o.signed ? 'Δh (mm)' : 'h (mm)';
+      title = (o.signed ? 'Δ' : '') + (o.excess ? 'dₑ' : 'd') + ' (mm)';
     }
     const xp = (i,len)=>x+W*(history ? i/(len-1) : (i+0.5)/len);
     const yp = v=>y+D*(ymax-v)/(ymax-ymin);
-    axis(ctx,g,history?'t (s)':'x (cm)',title,history?T:L,ymin,ymax,false);
+    axis(ctx,g,history?(o.lang==='ko'?'시간 (s)':'Time (s)'):'X (cm)',title,history?T:L,ymin,ymax,false);
     ctx.save();
     ctx.beginPath(); ctx.rect(x-1,y-1,W+2,D+2); ctx.clip();
     if (o.signed && !history) line(ctx,x,yp(0),x+W,yp(0),'#aac8d193');
@@ -223,13 +225,17 @@
       ctx.setLineDash([]);
     }
     if (history) {
+      if(o.sampled) {
+        // The continuous solution conserves the initial volume exactly.
+        ctx.setLineDash([5,4]); line(ctx,x,y+D,x+W,y+D,orange,2); ctx.setLineDash([]);
+      }
       const sx=xp(o.index,samples.length),sy=yp(samples[o.index]);
       line(ctx,sx,y,sx,y+D,'#ffca83bb',1.25);
       ctx.beginPath();ctx.arc(sx,sy,3.5,0,Math.PI*2);
       ctx.fillStyle=orange;ctx.fill();
     }
     ctx.restore();
-    if(!history) label(ctx,'y = '+format(o.slice*L)+' cm',x+W,y-15,fs,muted,'right');
+    if(!history) label(ctx,'Y = '+format(o.slice*L)+' cm',x+W,y-15,fs,muted,'right');
   }
 
   // Orthographic projection. Sorting both lattice directions from far to near
@@ -296,7 +302,7 @@
       if(angle>Math.PI/2) angle-=Math.PI;
       if(angle< -Math.PI/2) angle+=Math.PI;
       const gap=len>68?25:13;
-      label(ctx,(axisX?'x':'y')+' (cm)',m[0]+gap*nx,m[1]+gap*ny,fs+0.5,ink,'center',angle,600);
+      label(ctx,(axisX?'X':'Y')+' (cm)',m[0]+gap*nx,m[1]+gap*ny,fs+0.5,ink,'center',angle,600);
     }
     edge(true);edge(false);
     if (scale>110) {
@@ -306,6 +312,29 @@
     colorbar(ctx,{...g,x:0,W:w-right-2,y:Math.round(h*0.14),D:Math.round(h*0.72)},o);
   }
 
+  // Histories use the same 41 time samples as the slider. Truncate a tip
+  // track when the film reaches either seam of the periodic square.
+  function trace(ctx,g,o) {
+    const {x,y,W,D} = g, {values,reference,index} = o;
+    const vals = [...values,...reference].filter(Number.isFinite);
+    if (!vals.length) return;
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = Math.max(.025,(hi-lo)*.08);
+    const min = Math.floor((lo-pad)*10)/10, max = Math.ceil((hi+pad)*10)/10;
+    const xp = k=>x+W*k/(values.length-1), yp = v=>y+D*(max-v)/(max-min);
+    axis(ctx,g,o.lang==='ko'?'시간 (s)':'Time (s)',o.quantity+' (cm)',T,min,max,false);
+    const path = (a,c,dash) => {
+      ctx.beginPath();
+      for(let k=0; k<a.length && Number.isFinite(a[k]); k++) ctx.lineTo(xp(k),yp(a[k]));
+      ctx.setLineDash(dash); ctx.lineWidth=2; ctx.strokeStyle=c; ctx.stroke(); ctx.setLineDash([]);
+      if(Number.isFinite(a[index])){
+        ctx.beginPath(); ctx.arc(xp(index),yp(a[index]),3.4,0,2*Math.PI);
+        ctx.fillStyle=c; ctx.fill();
+      }
+    };
+    line(ctx,xp(index),y,xp(index),y+D,'#f4f9ff99',1.1);
+    path(values,teal,[]);path(reference,orange,[6,5]);
+  }
   function draw(canvas,options) {
     const o = {type:'map',lang:'en',mode:'field',slice:0.5,index:0,A:0,B:0,...options};
     o.values ??= o.frames[o.index];
@@ -330,18 +359,19 @@
     ctx.lineCap='round';ctx.lineJoin='round';
     const g=geometry(w,h,o), {x,y,W,D,fs}=g;
     positions.delete(canvas);
-    if(o.type==='surface') surface(ctx,g,o);
+    if(o.type==='trace') trace(ctx,g,o);
+    else if(o.type==='surface') surface(ctx,g,o);
     else if(o.type==='profile'||o.type==='history') series(ctx,g,o);
     else {
       const time = o.type==='time';
       field(ctx,g,o);
-      axis(ctx,g,'x (cm)',time?'t (s)':'y (cm)',L,0,time?T:L,true);
+      axis(ctx,g,'X (cm)',time?(o.lang==='ko'?'시간 (s)':'Time (s)'):'Y (cm)',L,0,time?T:L,true);
       if(time) {
         const y0=y+D*(1-o.index/(o.frames.length-1));
         line(ctx,x,y0,x+W,y0,'#112c3bb0',3);
         line(ctx,x,y0,x+W,y0,white,1.25);
-        label(ctx,'y = '+format(o.slice*L)+' cm',x,y-14,fs,muted,'left');
-        label(ctx,'t = '+format(T*o.index/(o.frames.length-1))+' s',x+W,y-14,fs,ink,'right');
+        label(ctx,'Y = '+format(o.slice*L)+' cm',x,y-14,fs,muted,'left');
+        label(ctx,'s = '+format(T*o.index/(o.frames.length-1))+' s',x+W,y-14,fs,ink,'right');
       } else {
         positions.set(canvas,g);
         if(!o.signed) {

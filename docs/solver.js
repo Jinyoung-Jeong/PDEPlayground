@@ -43,24 +43,57 @@
     return h;
   }
 
-  // Painted data are cell-centered as well. Infer the source resolution
-  // rather than assuming that the display, brush and solver grids match.
-  function resample(custom, n) {
-    const m = Math.sqrt(custom?.length);
-    if (!Number.isInteger(m) || m < 1) throw new RangeError("Expected a square array");
-    for (const value of custom)
-      if (!Number.isFinite(value) || value < 0) throw new RangeError("Invalid thickness");
-    if (m === n) return new Float64Array(custom);
+  // Threshold d >= 0.08 mm, or h >= 0.02. For flat caps use the radius of
+  // the disk with the same area as all qualifying cells. For tilted dry
+  // caps report the furthest right cell face before crossing a periodic seam.
+  const threshold = 0.08 / (scales.H * 1000);
+  function frontMetrics(frame, n) {
+    if (!Number.isInteger(n) || n < 1 || frame.length !== n*n)
+      throw new RangeError("Invalid front grid");
+    let cells = 0, last = -1, touchesEdge = false;
+    for (let k = 0; k < frame.length; k++) {
+      if (frame[k] < threshold) continue;
+      const i = k % n;
+      cells++;
+      last = Math.max(last, i);
+      if (i === 0 || i === n-1) touchesEdge = true;
+    }
+    const widthCm = scales.L * 100;
+    return {
+      radiusCm: widthCm * Math.sqrt(cells / (n*n*Math.PI)),
+      xCm: !cells || touchesEdge ? NaN : widthCm * (last+1) / n
+    };
+  }
+
+  // Flat profile at the same threshold in the continuum, with scaled time t.
+  function exactRadiusCm({nu = 2000, radius = 0.135} = {}, t = 1) {
+    const {B} = coefficients({angle: 0, nu});
+    const tau = 1 + 16 * B * t / (3 * radius**2);
+    const factor = Math.max(0, 1 - threshold**3 * tau**0.75);
+    return 100 * scales.L * radius * tau**0.125 * Math.sqrt(factor);
+  }
+
+  // Conservative projection of m² cell averages onto n² cells. On an
+  // integer lattice of m*n intervals, a target cell has width m and a
+  // source cell has width n. Products of the two overlaps give areas.
+  function resample(source, n) {
+    const m = Math.sqrt(source?.length);
+    if (!Number.isInteger(m) || m < 1 || !Number.isInteger(n) || n < 1)
+      throw new RangeError("Expected a square array and a positive target size");
+    if (m === n) return new Float64Array(source);
+    const overlap = Array.from({length: n}, (_, i) => {
+      const a = i*m, b = a+m, entries = [];
+      for (let j = Math.floor(a/n); j*n < b; j++)
+        entries.push([j, Math.min(b,(j+1)*n) - Math.max(a,j*n)]);
+      return entries;
+    });
     const h = new Float64Array(n*n);
     for (let j = 0; j < n; j++) {
-      const y = (j + 0.5) * m / n - 0.5, iy = Math.floor(y), fy = y - iy;
-      const row0 = ((iy + m) % m) * m, row1 = ((iy + 1) % m) * m;
       for (let i = 0; i < n; i++) {
-        const x = (i + 0.5) * m / n - 0.5, ix = Math.floor(x), fx = x - ix;
-        const l = (ix + m) % m, r = (ix + 1) % m;
-        const lo = (1-fx)*custom[row0+l] + fx*custom[row0+r];
-        const hi = (1-fx)*custom[row1+l] + fx*custom[row1+r];
-        h[j*n+i] = (1-fy)*lo + fy*hi;
+        let total = 0;
+        for (const [y, dy] of overlap[j])
+          for (const [x, dx] of overlap[i]) total += dx*dy*source[y*m+x];
+        h[j*n+i] = total / (m*m);
       }
     }
     return h;
@@ -70,7 +103,11 @@
     const {n = 96, radius = 0.135, shape = "cap", custom} = opts;
     checkGrid(n, radius);
     if (shape === "cap") return exact(opts, 0);
-    if (shape === "custom") return resample(custom, n);
+    if (shape === "custom") {
+      if (!custom || !custom.every(v => Number.isFinite(v) && v >= 0))
+        throw new RangeError("Invalid thickness");
+      return resample(custom, n);
+    }
     if (!["gaussian", "twin", "prewet", "tail"].includes(shape)) throw new RangeError("Unknown shape");
     const cap = r2 => Math.cbrt(Math.max(0, 1 - r2/(radius*radius)));
     const h = new Float64Array(n*n);
@@ -152,7 +189,8 @@
     return {n, frames, steps, A, B, drift, min};
   }
 
-  const Film = {solve, exact, coefficients, initial, defaults, scales};
+  const Film = {solve, exact, coefficients, initial, defaults, scales,
+                resample, frontMetrics, exactRadiusCm};
   globalThis.Film = Film;
   if (typeof module !== "undefined" && module.exports) module.exports = Film;
 })();

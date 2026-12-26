@@ -28,13 +28,10 @@ def flat_rhs_rms(h):
 def run_case(n, shape):
     if shape != "tail":
         return gc.solve(n=n, shape=shape)
-    x, y = gc.centers(n)
-    dx = np.sin(np.pi*(x-0.30))/np.pi
-    dy = np.sin(np.pi*(y-0.50))/np.pi
-    h = 0.90 * np.exp(-2*(dx*dx+dy*dy)/0.135**2)
+    h = gc.initial(n=n, shape="tail")
     assert h.min() > 0
     np.testing.assert_allclose(h + 0.1, gc.initial(n=n, shape="prewet"), atol=1e-15)
-    return gc.solve(n=n, shape="custom", custom=h)
+    return gc.solve(n=n, shape=shape)
 
 
 def main():

@@ -1,7 +1,7 @@
 'use strict';
 // AI assistance: OpenAI Codex. All computations and file imports stay on this device.
 const $ = id => document.getElementById(id);
-let lang='ko', view='map', preset='base', custom=null, experiment=null, prediction=null;
+let basis='total',lang='ko', view='map', preset='base', custom=null, experiment=null, prediction=null;
 let playing=false, speed=1, last=0, yaw=-.64, pitch=.55, job=0, worker=null, debounce;
 const L=(ko,en)=>lang==='ko'?ko:en, tr=key=>L(...words[key]);
 const pct=x=>(100*x).toFixed(2)+'%', fmt=x=>x.toExponential(2), num=id=>+$(id).value;
@@ -23,13 +23,17 @@ function language(){
  buttons('presets',preset);buttons('views',view);playText();readControls();
  const rows=Benchmark.rows.map(r=>'<tr>'+[r.n+'²',pct(r.flatError),pct(r.inclinedError),fmt(r.drift),r.steps].map(x=>'<td>'+x+'</td>').join('')+'</tr>');
  $('gridTest').innerHTML='<thead><tr>'+L(['격자','수평면 L₂','24° 차이 L₂','24° 체적 오차','스텝 수'],['Grid','Flat L₂','24° gap L₂','24° volume drift','Steps']).map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody>';
- // Fixed 24-degree grid study from tests/prewet.py. All values in percent.
- const cases=[[L('마른 바닥 · 원형','Dry cap'),4.084,2.522,1.367],[L('봉우리만','Mound only'),3.515,2.268,1.369],[L('봉우리 + 0.4 mm','Mound + 0.4 mm'),3.319,2.052,1.207]];
- $('wetTest').innerHTML='<tr><th>'+L('초기조건','Release')+'</th><th>64²</th><th>96²</th><th>128²</th></tr>'+cases.map(([s,...v])=>'<tr><td>'+s+'</td>'+v.map(a=>'<td>'+a.toFixed(2)+'%</td>').join('')+'</tr>').join('');
+ // Full precision fractions are generated in Python. Round once for display.
+ const cases=[[L('마른 바닥 · 원형','Dry cap'),'inclinedError'],[L('봉우리만','Mound only'),'tailError'],[L('봉우리 + 0.4 mm','Mound + 0.4 mm'),'prewetError']];
+ $('wetTest').innerHTML='<tr><th>'+L('초기조건','Release')+'</th>'+Benchmark.rows.map(r=>'<th>'+r.n+'²</th>').join('')+'</tr>'+cases.map(([s,key])=>'<tr><td>'+s+'</td>'+Benchmark.rows.map(r=>'<td>'+pct(r[key])+'</td>').join('')+'</tr>').join('');
+ const columns=L(['격자','24° 전선 X (cm)','수평 반경 (cm)','반경 상대차'],['Grid','24° tip X (cm)','Flat radius (cm)','Radius gap']);
+ $('frontTest').innerHTML='<thead><tr>'+columns.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+Benchmark.rows.map(r=>'<tr>'+[r.n+'²',r.xCm.toFixed(4),r.radiusCm.toFixed(4),pct(r.radiusError)].map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ const ref=Benchmark.refXCm.toFixed(4),rad=Benchmark.exactRadiusCm.toFixed(4);
+ $('trackText').textContent=L('0.08 mm 등고선을 기준으로 수평면의 해석 반경은 '+rad+' cm이다. 24°에서는 256² 수치해의 전선 위치가 '+ref+' cm다. 전선 위치는 한 셀씩 바뀌므로 격자별 차이가 고르게 줄지는 않는다.','For the 0.08 mm contour, the analytic flat radius is '+rad+' cm. At 24°, the 256² numerical tip is at '+ref+' cm. Cell-sized jumps in position can make the grid differences nonmonotonic.');
  $('wetTitle').textContent=L('얇은 바탕막의 효과','What changes with a base film?');
- $('wetText').textContent=L('24°에서 각 경우의 256² 기준해와 비교한 상대 L₂ 차이다. 바탕막은 빼고 초과 두께만 비교했다. 아래 두 행은 같은 봉우리다. 0.4 mm를 깔면 격자 간 차이가 작아져도 전선은 가파를 수 있다.','Relative L₂ differences at 24° use each case’s 256² reference, with the base subtracted. The last two rows share the same mound. Adding a 0.4 mm film reduces the grid gap here, but steep gradients can persist.');
+ $('wetText').textContent=L('24°에서 각 경우의 256² 기준해와 비교한 상대 L₂ 차이다. 바탕막은 빼고 초과 두께만 비교했다. 아래 두 행은 같은 봉우리다. 바탕막이 없는 봉우리도 가우스 꼬리는 양수다. 0.4 mm를 깔면 격자 간 차이가 작아져도 전선은 가파를 수 있다.','Relative L₂ differences at 24° use each case’s 256² reference, with the base subtracted. The last two rows use the same mound, whose Gaussian tails remain positive even without a base. Adding a 0.4 mm film reduces the grid gap here, but steep gradients can persist.');
  $('compareWet').textContent=L('같은 봉우리로 비교하기 ↑','Compare matched mounds ↑');
- document.querySelector('.math').innerHTML='∂h/∂t + K sin θ ∂(h³)/∂x = K cos θ ∇·(h³∇h)<small>'+L('무차원식','Scaled equation')+' &nbsp; ∂ₛu + A ∂ₓ(u³) = (B/4) Δ(u⁴) &nbsp; · &nbsp; u = h/H</small>';
+ document.querySelector('.math').innerHTML='∂d/∂s + K sin θ ∂(d³)/∂X = (K cos θ/4) ∇²<sub>X,Y</sub>(d⁴)<small>'+L('무차원식','Scaled equation')+' &nbsp; ∂h/∂t + A ∂(h³)/∂x = (B/4) ∇²(h⁴) &nbsp; · &nbsp; h = d/H</small>';
  $('theory').innerHTML=topics.map(([a,b,c,d])=>'<article><h3>'+L(a,b)+'</h3><p>'+L(c,d)+'</p></article>').join('')+
  '<article><h3>'+L('근거 문헌','Sources')+'</h3><p><a target="_blank" rel="noopener" href="https://doi.org/10.1017/S0022112092002520">Lister, J. R. (1992).</a> Viscous flows down an inclined plane from point and line sources. <i>J. Fluid Mech.</i> 242, 631–653.</p><p><a target="_blank" rel="noopener" href="https://doi.org/10.1017/S0022112082001797">Huppert, H. E. (1982).</a> The propagation of two-dimensional and axisymmetric viscous gravity currents over a rigid horizontal surface. <i>J. Fluid Mech.</i> 121, 43–58.</p></article>'+
  '<article><h3>'+L('데이터 형식','Reusing your data')+'</h3><p>'+L('데이터를 누르면 수치해 41개 시각의 두께장을 JSON으로 저장한다. 동일한 설정과 시간·공간 격자를 사용한 모델의 예측값으로 frames를 교체하면 예측 데이터 비교에 사용할 수 있다. 오차는 A에서 B를 뺀 값이다.','Download 41 solution fields as JSON. Replace frames with predictions on identical grids, time samples and settings, then select Load prediction file to compare. Differences use A minus B.')+'</p></article>';
@@ -43,6 +47,10 @@ function readControls(){
  $('nu2V').textContent=num('nu2').toLocaleString('en-US')+' mm²/s';
  $('radius').parentElement.hidden=shape==='custom';
  $('angle').disabled=isExact;$('shape').disabled=isExact;$('edit').disabled=isExact;
+ if(c==='grid'){
+  for(const opt of $('grid2').options)opt.disabled=+opt.value===n;
+  if(num('grid2')===n)$('grid2').value=n===128?'96':'128';
+ }
  $('grid2').hidden=c!=='grid';$('shape2').hidden=c!=='shapes';
  $('altTilt').hidden=$('altVisc').hidden=!pa;$('ai').hidden=c!=='ai';
  $('aiNote').textContent=prediction?L('파일을 읽었어.','File read.'):L('동일 조건의 JSON을 선택하면 예측을 표시한다.','Choose a matching JSON file to plot predictions.');
@@ -58,7 +66,7 @@ function readControls(){
  return {n,angle:a,nu,radius:r,shape,custom:shape==='custom'?custom:null};
 }
 function resetPreset(id){
- preset=id;prediction=null;$('prediction').value='';
+ preset=id;basis=id==='pair'?'excess':'total';prediction=null;$('prediction').value='';
  const wet=id==='wet',flat=id==='flat',double=id==='double',sharp=id==='sharp',pair=id==='pair';
  $('grid').value='96';$('grid2').value='128';$('angle').value=flat?0:sharp?40:24;
  $('nu').value=sharp?1000:2000;$('radius').value=.135;
@@ -70,16 +78,7 @@ function resetPreset(id){
  schedule();
 }
 function projected(src,m,n){
- if(m===n)return src;
- const out=new Float64Array(n*n);
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const a=i*m/n,b=(i+1)*m/n,c=j*m/n,d=(j+1)*m/n;
-  for(let y=Math.floor(c);y<Math.ceil(d);y++)for(let x=Math.floor(a);x<Math.ceil(b);x++){
-   const w=(Math.min(x+1,b)-Math.max(x,a))*(Math.min(y+1,d)-Math.max(y,c));
-   out[j*n+i]+=w*src[y*m+x]*(n/m)**2;
-  }
- }
- return out;
+ return m===n?src:Film.resample(src,n);
 }
 function gap(x,y){
  let e=0,d=0;for(let i=0;i<x.length;i++){e+=(x[i]-y[i])**2;d+=y[i]**2}
@@ -95,6 +94,63 @@ function execute(cfgs){
   worker=new Worker('worker.js');worker.onmessage=e=>e.data.error?reject(new Error(e.data.error)):resolve(e.data.runs);
   worker.onerror=e=>reject(new Error(e.message||'Worker error'));worker.postMessage(cfgs);
  });
+}
+// Preserve physical fields for arrows and export. Only the diagnostics and
+// plotted fields can use the excess above the uniform base of 0.4 mm.
+function volumeStats(run) {
+ const mass=a=>a.reduce((s,v)=>s+v,0)/(run.n**2),initial=mass(run.frames[0]);
+ return {volume:160*initial,drift:Math.max(...run.frames.map(a=>initial?Math.abs(mass(a)/initial-1):0))};
+}
+function excessRun(run,shape) {
+ if(shape!=='prewet')return run;
+ const frames=run.frames.map(a=>a.map(v=>v-.1));
+ const out={...run,frames,min:run.min-.1};
+ return {...out,...volumeStats(out)};
+}
+function displayed() {
+ const {left,right,matched}=experiment;
+ return matched&&basis==='excess'?experiment.excess:{left,right,excess:false};
+}
+function tipSeries(metrics) {
+ let atSeam=false;
+ return metrics.map(({xCm})=>{
+  if(!Number.isFinite(xCm))atSeam=true;
+  return atSeam?NaN:xCm;
+ });
+}
+function frontTracks(cfg,left,bench,other) {
+ if(cfg.shape!=='cap')return null;
+ const measure=run=>run.frames.map(frame=>Film.frontMetrics(frame,run.n));
+ const flat=measure(bench),exact=flat.map((_,k)=>Film.exactRadiusCm(cfg,k/(flat.length-1)));
+ const tip=tipSeries(left===bench?flat:measure(left));
+ const ref=other?tipSeries(measure(other)):cfg.angle?tipSeries(flat):exact.map(r=>6+r);
+ return {tip,ref,radius:flat.map(m=>m.radiusCm),exact};
+}
+function drawFront(k,T) {
+ const {tracks,cfg,b,c}=experiment;
+ $('frontPanel').hidden=!tracks;
+ if(!tracks)return;
+ const {tip,ref,radius,exact}=tracks;
+ const cmp=c==='grid'?b.n+'²':cfg.angle?L('수평면','Flat bed'):L('정확해','Exact');
+ const val=v=>Number.isFinite(v)?v.toFixed(3)+'&nbsp;cm':'—';
+ $('trackingTime').textContent=T+' s';
+ $('tipTitle').innerHTML=L('오른쪽 전선 위치','Rightmost front')+'<br><strong>'+cfg.angle+'° · '+cfg.n+'²　'+val(tip[k])+'</strong>　<span>╌╌ '+cmp+'　'+val(ref[k])+'</span>';
+ $('radiusTitle').innerHTML=L('수평면 등가 반경','Flat equivalent radius')+' · '+L('상대차 ','gap ')+pct(Math.abs(radius[k]/exact[k]-1))+'<br><strong>FVM　'+val(radius[k])+'</strong>　<span>╌╌ '+L('정확해','Exact')+'　'+val(exact[k])+'</span>';
+ const trace=(id,values,reference,quantity)=>Plots.draw($(id),{type:'trace',values,reference,quantity,n:values.length,index:k,lang});
+ trace('tipPlot',tip,ref,'X');
+ trace('radiusPlot',radius,exact,'rₑ');
+ $('frontNote').textContent=L('그림 A의 전선은 두께 0.08 mm 이상인 맨 오른쪽 셀의 끝으로 잡고 주기 경계에 닿으면 추적을 멈춘다. 수평면 검산은 같은 격자·동점도·초기 반경으로 계산한다. 기준 두께 이상의 면적을 원으로 환산한 반경과 같은 기준의 해석 반경을 비교한다. 셀을 세는 오차도 포함된다.','The tip of A uses the right face of the last cell at or above 0.08 mm. Tracking stops at a periodic seam. The flat test matches grid, viscosity and initial radius. We convert area above the same threshold to a circular radius and compare it with the analytic contour radius. Cell counting contributes to the gap.');
+}
+function historyInfo(sampled) {
+ $('historyNote').hidden=view!=='history';
+ if(view!=='history')return;
+ if(!sampled){
+  $('historyNote').textContent=L('각 그래프는 해당 시각과 초기 시각의 체적 상대 변화량 |V/V₀ − 1|을 나타낸다. 세로축 배율은 그래프마다 다를 수 있다.','Each panel shows |V/V₀ − 1| relative to its own initial volume. Vertical scales may differ.');
+  return;
+ }
+ const {volume,drift}=experiment.samples;
+ const exact=160*3*Math.PI*experiment.cfg.radius**2/4;
+ $('historyNote').textContent=L('수평면 정확해 B의 연속 체적은 '+exact.toFixed(5)+' mL로 일정하다. 주황 점선은 상대 변화 0이다. 움직이는 경계를 셀 중심에서 표본 적분하면 초기 '+volume.toFixed(5)+' mL에서 최대 '+(100*drift).toFixed(3)+'% 변한다. 두 그래프의 세로축 배율이 다르다.','The exact continuous volume of B stays at '+exact.toFixed(5)+' mL. The dashed orange line marks zero drift. Sampling a moving edge at cell centers gives an initial '+volume.toFixed(5)+' mL and peak drift of '+(100*drift).toFixed(3)+'%. Note the separate axis scales.');
 }
 function schedule(delay=0,restart=false){
  pause();clearTimeout(debounce);job++;if(worker){worker.terminate();worker=null}
@@ -118,49 +174,65 @@ function schedule(delay=0,restart=false){
    const left=runs[first],bench=runs[flat],right=second!==null?runs[second]:{n:cfg.n,...Film.coefficients(cfg),
      frames:c==='exact'?Array.from({length:41},(_,i)=>Film.exact(cfg,i/40)):prediction.frames};
    const error=gap(bench.frames[40],Film.exact(cfg,1));
-   experiment={cfg,b,left,right,c,error,elapsed:performance.now()-started,pred:!!prediction&&c==='ai'};
+   const matched=c==='shapes'&&[cfg.shape,b.shape].sort().join(',')==='prewet,tail';
+   if(!matched)basis='total';
+   const excess=matched?{left:excessRun(left,cfg.shape),right:excessRun(right,b.shape),excess:true}:null;
+   const tracks=frontTracks(cfg,left,bench,c==='grid'?right:null);
+   const samples=c==='exact'?volumeStats(right):null;
+   experiment={cfg,b,left,right,c,error,tracks,matched,excess,samples,elapsed:performance.now()-started,pred:!!prediction&&c==='ai'};
    $('play').disabled=$('save').disabled=false;showRun();draw();if(restart)$('play').click();
   }catch(e){if(ticket===job){$('status').textContent=e.message;$('compareNote').textContent=e.message}}
   finally{if(ticket===job&&worker){worker.terminate();worker=null}}
  },delay);
 }
 function showRun(){
- const {left,right,cfg,b,c,error,elapsed,pred}=experiment;
+ const {cfg,c,error,elapsed,pred,matched}=experiment;
+ const {left,excess}=displayed();
+ $('basisPanel').hidden=!matched;
+ buttons('basis',basis);
+ $('basisNote').textContent=excess?L('두께 dₑ = d − 바탕막을 비교한다. 0.08 mm 선은 초과 두께 기준이다. 화살표와 저장 데이터에는 전체 두께를 쓴다.','Compare excess dₑ = d − base. The 0.08 mm contour uses excess thickness. Arrows and downloads use total thickness.'):L('전체 두께 d에는 균일막 차이 0.4 mm가 포함된다. 초과 두께로 전환하면 처음에는 두 봉우리가 일치한다.','Total d includes a 0.4 mm difference in base thickness. Switch to excess to match the initial profiles.');
+ $('basis').setAttribute('aria-label',L('비교할 두께','Thickness basis'));
+ $('front').nextElementSibling.textContent=excess?L('초과 두께 0.08 mm','Excess 0.08 mm'):tr('front');
  $('status').parentElement.classList.remove('pending');
  $('status').textContent=cfg.n+'²   ·   '+left.steps+L(' 스텝',' steps')+'   ·   '+Math.round(elapsed)+' ms';
  const volume=160*left.frames[0].reduce((s,v)=>s+v,0)/cfg.n**2;
- const measures=[[L('초기 체적','Initial volume'),volume.toFixed(3),'mL'],
+ const measures=[[excess?L('초기 초과 체적','Initial excess volume'):L('초기 체적','Initial volume'),volume.toFixed(3),'mL'],
  [L('최대 체적 상대오차','Max volume drift'),fmt(left.drift),''],
- [L('최소 두께','Minimum thickness'),(left.min*4).toFixed(3),'mm'],
- [L('수평면 상대 L₂','Flat relative L₂'),pct(error),'']];
+ [excess?L('최소 초과 두께','Min. excess'):L('최소 두께','Minimum thickness'),(Math.abs(left.min)<1e-12?0:left.min*4).toFixed(3),'mm'],
+ [L('수평면 상대 L₂ · 10초','Flat L₂ · 10 s'),pct(error),'']];
  $('diagnostics').innerHTML=measures.map(([a,v,u])=>'<div><span>'+a+'</span><b>'+v+' <small>'+u+'</small></b></div>').join('');
- $('diagnosticHelp').textContent=L('앞 세 값은 A의 결과다. L₂는 같은 격자·점성·반경에서 별도로 계산한 수평 원형 액막과 정확해의 10초 시점 비교다.','The first three values refer to A. L₂ is an independent flat-cap test at 10 s with matching grid, viscosity and radius.');
+ $('diagnosticHelp').textContent=(excess?L('A의 초과 두께를 사용한다. ','Using A’s excess field. '):'')+L('앞 세 값은 A의 결과다. L₂는 같은 격자·점성·반경에서 별도로 계산한 수평 원형 액막과 정확해의 10초 시점 비교다.','The first three values refer to A. L₂ is an independent flat-cap test at 10 s with matching grid, viscosity and radius.');
  if(c==='ai'&&!pred)$('aiNote').textContent=L('아직 예측값이 없어 수평면 FVM을 표시한다.','Showing flat FVM until a prediction is loaded.');
 }
 function labelRun(o){return nameOf('shape',o.shape)+' · '+o.angle+'° · '+o.n+'²'+(experiment?.c==='parameters'?' · '+o.nu+' mm²/s':'')}
 function paint(canvas,run,more={}){
  const k=num('time');
- Plots.draw(canvas,{...run,type:view,values:run.frames[k],index:k,mode:'field',vmax:1,slice:num('slice'),lang,yaw,pitch,
+ Plots.draw(canvas,{...run,type:view,values:run.frames[k],excess:displayed().excess,index:k,mode:'field',vmax:1,slice:num('slice'),lang,yaw,pitch,
  front:$('front').checked,contours:$('contours').checked,vectors:$('vectors').checked,...more});
 }
 function draw(){
  if(!experiment)return;
- const {left,right,cfg,b,c,pred}=experiment, f=num('time'),T=(f/4).toFixed(2);
+ const {cfg,b,c,pred}=experiment,{left,right,excess}=displayed(), f=num('time'),T=(f/4).toFixed(2);
  const profile=view==='profile',delta=view==='difference',wide=profile||delta;
  const captionA=labelRun(cfg),captionB=c==='exact'?L('수평면 해석해','Flat exact solution'):pred?L('불러온 예측','Imported prediction'):labelRun(b);
+ drawFront(f,T);historyInfo(c==='exact');
  $('clock').textContent=T+' s';$('sliceV').textContent=(num('slice')*20).toFixed(1)+' cm';
  $('charts').className=wide?'wide':view==='surface'?'orbit':'';
  $('options').hidden=view!=='map';$('slicer').hidden=!(profile||view==='time');$('surfaceNote').hidden=view!=='surface';
- $('caption1').innerHTML=wide?(profile?'<b>A</b>'+captionA+' &nbsp; / &nbsp; <span style="color:#ffbf77">B ╌╌ </span>'+captionB:'<b>A − B</b>'+L('두께 차이','Thickness difference')+' · '+T+' s'):'<b>A</b>'+captionA;
- $('caption2').innerHTML='<b>B</b>'+captionB;
+ $('caption1').innerHTML=wide?(profile?'<b>A</b>'+captionA+' &nbsp; / &nbsp; <span style="color:#ffbf77">B ╌╌ </span>'+captionB:'<b>A − B</b>'+(excess?L('초과 두께 차이','Excess difference'):L('두께 차이','Thickness difference'))+' · '+T+' s'):'<b>A</b>'+captionA;
+ $('caption2').innerHTML='<b>B</b>'+captionB+(view==='history'&&c==='exact'?L(' · 셀 중심 표본',' · cell-center samples'):'');
  const x=left.frames[f], y=projected(right.frames[f],right.n,left.n);
  if(delta){
    let max=1e-9;const dif=x.map((v,i)=>{const d=v-y[i];max=Math.max(max,Math.abs(d));return d});
    paint($('plot1'),left,{type:'map',mode:'difference',values:dif,vmax:max<1e-8?.01:max});
  }else if(profile)paint($('plot1'),left,{refValues:y});
- else {paint($('plot1'),left);paint($('plot2'),right)}
+ else {
+   paint($('plot1'),left,{physical:experiment.left.frames[f]});
+   paint($('plot2'),right,{physical:experiment.right.frames[f],sampled:c==='exact'});
+ }
  const rel=gap(x,y);
- const readout=L('왼쪽 계수 ','Run 1 coefficients ')+'A = '+left.A.toFixed(4)+'   B = '+left.B.toFixed(5)+'   ·   '+(c==='exact'?L('상대 오차','Relative error'):L('전체 두께장 상대 차이','Relative total field gap'))+' '+(Number.isFinite(rel)?pct(rel):'—');
+ const measure=c==='exact'?L('해석해 대비 상대 오차','Relative error vs exact'):excess?L('초과 두께장 상대 차이','Relative excess gap'):L('전체 두께장 상대 차이','Relative total gap');
+ const readout=T+' s  ·  '+measure+' L₂ '+(Number.isFinite(rel)?pct(rel):'—')+'   ·   '+L('왼쪽 계수 ','Run 1 coefficients ')+'A = '+left.A.toFixed(4)+'   B = '+left.B.toFixed(5);
  $('readout').textContent=readout;$('readout').dataset.restore=readout;
 }
 function playText(){$('play').textContent=playing?L('Ⅱ 정지','Ⅱ Pause'):L('▶ 재생','▶ Play')}
@@ -177,6 +249,12 @@ for(const key of ['slice','front','contours','vectors'])$(key).oninput=draw;
 $('views').onclick=e=>{const btn=e.target.closest('button');if(btn){view=btn.dataset.key;buttons('views',view);draw()}};
 $('lang').onclick=()=>{lang=lang==='ko'?'en':'ko';language()};
 $('reset').onclick=()=>resetPreset('base');
+$('compareFlat').onclick=()=>{resetPreset('flat');$('time').value=40;$('lab').scrollIntoView()};
+$('basis').onclick=e=>{
+ const btn=e.target.closest('button');
+ if(!btn||!experiment?.matched)return;
+ basis=btn.dataset.key;showRun();draw();
+};
 $('replay').onclick=()=>{resetPreset('base');$('lab').scrollIntoView()};
 $('compareWet').onclick=()=>{resetPreset('pair');$('lab').scrollIntoView()};
 $('presets').onclick=e=>{const btn=e.target.closest('button');if(btn)resetPreset(btn.dataset.key)};
@@ -198,9 +276,9 @@ for(const id of ['plot1','plot2']){
   if(view==='surface'&&turn){yaw=turn[2]+(e.clientX-turn[0])*.012;pitch=Math.max(.12,Math.min(1.45,turn[3]+(e.clientY-turn[1])*.01));draw();return}
   const box=el.getBoundingClientRect(),uv=Plots.valueAt(el,e.clientX-box.left,e.clientY-box.top);
   if(!uv||view!=='map')return;
-  const run=id==='plot1'?experiment.left:experiment.right,n=run.n;
+  const {left,right,excess}=displayed(),run=id==='plot1'?left:right,n=run.n;
   const value=run.frames[num('time')][Math.min(n-1,Math.floor(uv.y*n))*n+Math.min(n-1,Math.floor(uv.x*n))];
-  $('readout').textContent=(id==='plot1'?'A':'B')+'   x = '+(uv.x*20).toFixed(2)+' cm   y = '+(uv.y*20).toFixed(2)+' cm    h = '+(4*value).toFixed(4)+' mm';
+  $('readout').textContent=(id==='plot1'?'A':'B')+'   X = '+(uv.x*20).toFixed(2)+' cm   Y = '+(uv.y*20).toFixed(2)+' cm    '+(excess?'dₑ':'d')+' = '+(4*value).toFixed(4)+' mm';
  };
  el.onpointerleave=()=>$('readout').textContent=$('readout').dataset.restore||'';
 }

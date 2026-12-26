@@ -37,6 +37,10 @@
 </aside>
 <div class="card display">
 <div class="plotnav"><div id="views"></div><button id="save" data-i="save"></button></div>
+<div id="basisPanel" hidden>
+<div id="basis" role="group" aria-label="Thickness basis"></div>
+<p id="basisNote" class="hint"></p>
+</div>
 <div id="options">
 <label><input type="checkbox" id="front" checked><span data-i="front"></span></label>
 <label><input type="checkbox" id="contours"><span data-i="contours"></span></label>
@@ -44,6 +48,7 @@
 </div>
 <div id="slicer"><label for="slice" data-i="slice"></label><input type="range" id="slice" min="0" max="1" step=".005" value=".5"><output id="sliceV"></output></div>
 <div class="hint" id="surfaceNote" data-i="orbit"></div>
+<p id="historyNote" class="hint" hidden></p>
 <div id="charts">
 <div class="chart"><div id="caption1"></div><canvas id="plot1" role="img" aria-label="Field A"></canvas></div>
 <div class="chart"><div id="caption2"></div><canvas id="plot2" role="img" aria-label="Field B"></canvas></div>
@@ -52,6 +57,14 @@
 <div id="readout" class="mono"></div>
 <div id="diagnostics"></div>
 <p class="hint" id="diagnosticHelp"></p>
+<section id="frontPanel" hidden>
+<div class="sidehead"><h2 data-i="tracking"></h2><output id="trackingTime"></output></div>
+<div class="traces">
+<div class="chart"><div id="tipTitle"></div><canvas id="tipPlot" role="img" aria-label="Front position over time"></canvas></div>
+<div class="chart"><div id="radiusTitle"></div><canvas id="radiusPlot" role="img" aria-label="Horizontal equivalent radius over time"></canvas></div>
+</div>
+<p class="hint" id="frontNote"></p>
+</section>
 </div>
 </div>
 </section>
@@ -59,6 +72,7 @@
 <div class="eyebrow">02 &nbsp; / &nbsp; VERIFICATION</div>
 <h2 data-i="vtitle"></h2><p class="lead" data-i="vlead"></p>
 <div class="card verify"><div class="tablewrap"><table id="gridTest"></table></div><div class="accent"><h3 data-i="uncertainty"></h3><p data-i="unote"></p><button id="replay" data-i="replay"></button></div></div>
+<div class="card verify"><div class="tablewrap"><table id="frontTest"></table></div><div class="accent"><h3 data-i="tracked"></h3><p id="trackText"></p><button id="compareFlat" data-i="flatCheck"></button></div></div>
 <div class="card verify"><div class="tablewrap"><table id="wetTest"></table></div><div class="accent"><h3 id="wetTitle"></h3><p id="wetText"></p><button id="compareWet"></button></div></div>
 </section>
 <section id="model" class="chapter">

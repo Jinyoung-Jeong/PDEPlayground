@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDE Playground · Viscous gravity currents</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="brand" href="#lab" aria-label="PDE Playground"><svg width="37" height="37" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#0a625d"/><path d="M5 17C14 17 12 8 21 8Q28 8 32 14M5 23C14 23 13 14 21 14Q28 14 32 20M5 29C14 29 14 20 21 20Q28 20 32 26" stroke="#aeffdb" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>PDE Playground</a>
+<nav><a href="#lab" data-i="lab"></a><a href="#checks" data-i="checks"></a><a href="#model" data-i="model"></a></nav>
+<button id="lang">English</button></div></header>
+<main class="wrap">
+<section id="lab">
+<div class="eyebrow">MECH0790  &nbsp; / &nbsp;  01 &nbsp; &nbsp; VISCOUS GRAVITY CURRENTS</div>
+<div class="headline"><h1 data-i="title"></h1><div class="status"><i></i><span id="status" aria-live="polite"></span></div></div>
+<p class="lead" data-i="lead"></p>
+<div class="top"><div id="presets"></div><button id="reset" data-i="reset"></button></div>
+<div class="workspace">
+<aside class="card">
+<div class="sidehead"><h2 data-i="setup"></h2><span class="mono">FVM</span></div>
+<div class="control"><label for="angle" data-i="angle"></label><output id="angleV"></output><input type="range" id="angle" min="0" max="45" step="1" value="24"></div>
+<div class="control"><label for="nu" data-i="nu"></label><output id="nuV"></output><input type="range" id="nu" min="1000" max="5000" step="100" value="2000"></div>
+<div class="control"><label for="radius" data-i="radius"></label><output id="radiusV"></output><input type="range" id="radius" min="0.09" max="0.18" step="0.005" value="0.135"></div>
+<div class="paired"><label for="grid" data-i="grid"></label><select id="grid"><option value="64">64 × 64</option><option value="96" selected>96 × 96</option><option value="128">128 × 128</option></select></div>
+<div class="divider"></div>
+<label for="shape" data-i="shape"></label><select id="shape"></select>
+<button id="edit" class="tint" data-i="edit"></button>
+<label for="compare" data-i="compare"></label><select id="compare"></select>
+<div id="compareParams">
+<div class="control" id="altTilt"><label for="angle2" data-i="altAngle"></label><output id="angle2V"></output><input type="range" id="angle2" min="0" max="45" step="1" value="0"></div>
+<div class="control" id="altVisc"><label for="nu2" data-i="altNu"></label><output id="nu2V"></output><input type="range" id="nu2" min="1000" max="5000" step="100" value="2000"></div>
+<select id="shape2" aria-label="Secondary initial condition"></select>
+<select id="grid2" aria-label="Secondary grid"><option value="64">64 × 64</option><option value="96">96 × 96</option><option value="128" selected>128 × 128</option></select>
+<div id="ai"><input id="prediction" type="file" accept=".json,application/json"><p id="aiNote"></p></div></div>
+<p class="hint" id="compareNote"></p>
+</aside>
+<div class="card display">
+<div class="plotnav"><div id="views"></div><button id="save" data-i="save"></button></div>
+<div id="options">
+<label><input type="checkbox" id="front" checked><span data-i="front"></span></label>
+<label><input type="checkbox" id="contours"><span data-i="contours"></span></label>
+<label><input type="checkbox" id="vectors"><span data-i="vectors"></span></label>
+</div>
+<div id="slicer"><label for="slice" data-i="slice"></label><input type="range" id="slice" min="0" max="1" step=".005" value=".5"><output id="sliceV"></output></div>
+<div class="hint" id="surfaceNote" data-i="orbit"></div>
+<div id="charts">
+<div class="chart"><div id="caption1"></div><canvas id="plot1" role="img" aria-label="Field A"></canvas></div>
+<div class="chart"><div id="caption2"></div><canvas id="plot2" role="img" aria-label="Field B"></canvas></div>
+</div>
+<div class="track"><button id="play" class="primary"></button><input aria-label="Time" id="time" type="range" min="0" max="40" value="30" step="1"><output id="clock"></output><button id="speed">1×</button></div>
+<div id="readout" class="mono"></div>
+<div id="diagnostics"></div>
+<p class="hint" id="diagnosticHelp"></p>
+</div>
+</div>
+</section>
+<section id="checks" class="chapter">
+<div class="eyebrow">02 &nbsp; / &nbsp; VERIFICATION</div>
+<h2 data-i="vtitle"></h2><p class="lead" data-i="vlead"></p>
+<div class="card verify"><div class="tablewrap"><table id="gridTest"></table></div><div class="accent"><h3 data-i="uncertainty"></h3><p data-i="unote"></p><button id="replay" data-i="replay"></button></div></div>
+<div class="card verify"><div class="tablewrap"><table id="wetTest"></table></div><div class="accent"><h3 id="wetTitle"></h3><p id="wetText"></p><button id="compareWet"></button></div></div>
+</section>
+<section id="model" class="chapter">
+<div class="eyebrow">03 &nbsp; / &nbsp; PDE CARD</div>
+<h2 data-i="mtitle"></h2>
+<div class="theory card"><div class="math"></div><div id="theory"></div></div>
+</section>
+<footer><span data-i="disclose"></span><a href="#lab" data-i="top"></a></footer>
+</main>
+<dialog id="editor">
+<div class="sidehead"><h2 data-i="edit"></h2><button id="cancel" aria-label="Close">×</button></div><p class="hint" data-i="penHelp"></p>
+<div id="tools"></div><canvas id="paper" width="128" height="128" aria-label="Sketch thickness"></canvas>
+<div class="control"><label for="brush" data-i="brush"></label><output id="brushV"></output><input id="brush" type="range" min="2" max="22" value="10"></div>
+<div class="control"><label for="intensity" data-i="height"></label><output id="intensityV"></output><input id="intensity" type="range" min=".1" max="1" step=".05" value=".85"></div>
+<div class="row"><button id="clear" data-i="clear"></button><button id="apply" class="primary" data-i="apply"></button></div>
+</dialog>
+<script src="solver.js"></script><script src="benchmark.js"></script><script src="charts.js"></script><script src="content.js"></script><script src="app.js"></script><script src="sketch.js"></script>
+</body></html>

@@ -1,0 +1,16 @@
+# The private report and AI transcript must remain local.
+/reports/
+/private/
+/artifacts/
+/datasets/
+*.docx
+*.pdf
+*.zip
+*.bundle
+.env*
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+~$*

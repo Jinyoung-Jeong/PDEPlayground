@@ -6,10 +6,18 @@ let playing=false, speed=1, last=0, yaw=-.64, pitch=.55, job=0, worker=null, deb
 const L=(ko,en)=>lang==='ko'?ko:en, tr=key=>L(...words[key]);
 const pct=x=>(100*x).toFixed(2)+'%', fmt=x=>x.toExponential(2), num=id=>+$(id).value;
 menu.shape.splice(2,0,['tail','봉우리만 · 바탕막 없음','Mound without base']);
-menu.presets.splice(3,0,['pair','바탕막 효과','Base film effect']);
+menu.presets.splice(2,0,['pair','바탕막 효과','Base film effect']);
 function nameOf(key,id){const row=menu[key].find(x=>x[0]===id);return row?L(row[1],row[2]):id}
 function buttons(id,chosen){
- $(id).innerHTML=menu[id].map(([k,a,b])=>'<button data-key="'+k+'" aria-pressed="'+(chosen===k)+'">'+L(a,b)+'</button>').join('');
+ const toggle={presets:'morePresets',views:'moreViews'}[id];
+ const expanded=toggle&&$(toggle).getAttribute('aria-expanded')==='true';
+ $(id).innerHTML=menu[id].map(([k,a,b],i)=>'<button '+(toggle&&i>=3&&!expanded&&k!==chosen?'hidden ':'')+'data-key="'+k+'" aria-pressed="'+(chosen===k)+'">'+L(a,b)+'</button>').join('');
+}
+for(const [toggle,group] of [['morePresets','presets'],['moreViews','views']]){
+ $(toggle).onclick=()=>{
+  $(toggle).setAttribute('aria-expanded',$(toggle).getAttribute('aria-expanded')!=='true');
+  buttons(group,group==='presets'?preset:view);
+ };
 }
 function selectText(id,key){
  const s=$(id),v=s.value;
@@ -21,6 +29,14 @@ function language(){
  document.querySelectorAll('[data-i]').forEach(el=>el.textContent=tr(el.dataset.i));
  for(const id of ['shape','shape2','compare'])selectText(id,id==='shape2'?'shape':id);
  buttons('presets',preset);buttons('views',view);playText();readControls();
+ const ref96=Benchmark.rows.find(row=>row.n===96);
+ const checks=[
+  [L('수평면 · 해석해 대비','Flat · vs exact'),pct(ref96.flatError),L('원형 액막 두께 오차','Cap thickness error')],
+  [L('24° · 256² 대비','24° · vs 256²'),pct(ref96.inclinedError),L('원형 액막 격자 차이','Cap grid gap')],
+  [L('24° · 바탕막 0 → 0.4 mm','24° · base film 0 → 0.4 mm'),pct(ref96.tailError)+' → '+pct(ref96.prewetError),L('같은 봉우리의 격자 차이','Grid gaps for matched mounds')]
+ ];
+ $('fixedResults').innerHTML=checks.map(([heading,v,sub])=>'<div><span>'+heading+'</span><b>'+v+'</b><span>'+sub+'</span></div>').join('')+
+  '<p>'+L('96² 격자에서 두께장으로 구한 상대 L₂ 값이다. 경사면은 각 조건의 256² 수치해와 비교했다.','Relative L₂ values on a 96² grid. Each inclined case uses its own 256² numerical reference.')+'</p>';
  const rows=Benchmark.rows.map(r=>'<tr>'+[r.n+'²',pct(r.flatError),pct(r.inclinedError),fmt(r.drift),r.steps].map(x=>'<td>'+x+'</td>').join('')+'</tr>');
  $('gridTest').innerHTML='<thead><tr>'+L(['격자','수평면 L₂','24° 차이 L₂','24° 체적 오차','스텝 수'],['Grid','Flat L₂','24° gap L₂','24° volume drift','Steps']).map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody>';
  // Full precision fractions are generated in Python. Round once for display.
@@ -46,6 +62,8 @@ function readControls(){
  $('radiusV').textContent=(20*r).toFixed(2)+' cm';$('angle2V').textContent=num('angle2')+'°';
  $('nu2V').textContent=num('nu2').toLocaleString('en-US')+' mm²/s';
  $('radius').parentElement.hidden=shape==='custom';
+ document.querySelector('label[for="radius"]').textContent=['tail','prewet','gaussian'].includes(shape)?
+  L('폭 척도 R','Width scale R'):tr('radius');
  $('angle').disabled=isExact;$('shape').disabled=isExact;$('edit').disabled=isExact;
  if(c==='grid'){
   for(const opt of $('grid2').options)opt.disabled=+opt.value===n;
@@ -72,7 +90,8 @@ function resetPreset(id){
  $('nu').value=sharp?1000:2000;$('radius').value=.135;
  $('shape').value=double?'twin':pair?'tail':'cap';$('shape2').value='prewet';
  $('compare').value=flat?'exact':(wet||pair)?'shapes':'level';
- $('angle2').value=10;$('nu2').value=2000;$('time').value=30;
+ $('angle2').value=10;$('nu2').value=2000;$('time').value=40;
+ $('charts').removeAttribute('data-second');
  $('slice').value=.5;$('front').checked=true;$('contours').checked=$('vectors').checked=false;
  yaw=-.64;pitch=.55;view='map';buttons('views',view);buttons('presets',id);
  schedule();
@@ -129,9 +148,10 @@ function frontTracks(cfg,left,bench,other) {
 function drawFront(k,T) {
  const {tracks,cfg,b,c}=experiment;
  $('frontPanel').hidden=!tracks;
- if(!tracks)return;
+ if(!tracks||!$('traceDetails').open)return;
  const {tip,ref,radius,exact}=tracks;
- const cmp=c==='grid'?b.n+'²':cfg.angle?L('수평면','Flat bed'):L('정확해','Exact');
+ const cmp=c==='grid'?'B · '+b.n+'²':c==='parameters'?'B · '+b.angle+'°':
+  cfg.angle?L('기준 0°','Reference 0°'):L('수평면 정확해','Flat exact');
  const val=v=>Number.isFinite(v)?v.toFixed(3)+'&nbsp;cm':'—';
  $('trackingTime').textContent=T+' s';
  $('tipTitle').innerHTML=L('오른쪽 전선 위치','Rightmost front')+'<br><strong>'+cfg.angle+'° · '+cfg.n+'²　'+val(tip[k])+'</strong>　<span>╌╌ '+cmp+'　'+val(ref[k])+'</span>';
@@ -177,7 +197,7 @@ function schedule(delay=0,restart=false){
    const matched=c==='shapes'&&[cfg.shape,b.shape].sort().join(',')==='prewet,tail';
    if(!matched)basis='total';
    const excess=matched?{left:excessRun(left,cfg.shape),right:excessRun(right,b.shape),excess:true}:null;
-   const tracks=frontTracks(cfg,left,bench,c==='grid'?right:null);
+   const tracks=frontTracks(cfg,left,bench,c==='grid'||c==='parameters'?right:null);
    const samples=c==='exact'?volumeStats(right):null;
    experiment={cfg,b,left,right,c,error,tracks,matched,excess,samples,elapsed:performance.now()-started,pred:!!prediction&&c==='ai'};
    $('play').disabled=$('save').disabled=false;showRun();draw();if(restart)$('play').click();
@@ -196,16 +216,31 @@ function showRun(){
  $('status').parentElement.classList.remove('pending');
  $('status').textContent=cfg.n+'²   ·   '+left.steps+L(' 스텝',' steps')+'   ·   '+Math.round(elapsed)+' ms';
  const volume=160*left.frames[0].reduce((s,v)=>s+v,0)/cfg.n**2;
+ $('coeffs').textContent=L('무차원 이류 A = ','Scaled advection A = ')+left.A.toFixed(4)+L(' · 확산 B = ',' · diffusion B = ')+left.B.toFixed(5);
+ const notes=matched?
+  [L('바탕막은 무엇을 바꿀까?','What does the base change?'),L('같은 봉우리에 0.4 mm 막을 더했다. 초과 두께를 선택하고 0초로 돌리면 두 분포가 겹친다.','Only the base film differs by 0.4 mm. Choose excess thickness and rewind to see identical starting profiles.')]:
+  c==='exact'?[L('얼마나 정확할까?','How close is the solution?'),L('단면에서 계산값과 정확해를 비교해 보자. 가장자리에서 두께가 급격히 변한다.','Compare the computed and exact profiles. Thickness changes fastest near the edge.')]:
+  c==='grid'?[L('격자를 바꾸면?','Changing the grid'),L('격자 간 차이는 해상도에 따른 민감도를 보여 준다. 두 계산 모두 근삿값이다.','The gap measures sensitivity to resolution. Both fields are numerical approximations.')]:
+  cfg.angle?[L('왜 앞쪽이 가팔라질까?','Why does the front steepen?'),L('오른쪽이 내리막이다. 두꺼운 액체가 더 빠르게 흘러 앞쪽의 얇은 부분을 따라잡는다.','The plane slopes down to the right. Thicker liquid moves faster and catches up with the thinner front.')]:
+  [L('수평면의 퍼짐','Spreading on a flat bed'),L('내리막 이류가 사라진다. 두께 차이에 따른 압력 차가 액체를 퍼뜨린다.','Downhill advection vanishes. Pressure differences spread the liquid.')];
+ $('question').textContent=notes[0];$('interpret').textContent=notes[1];
  const measures=[[excess?L('초기 초과 체적','Initial excess volume'):L('초기 체적','Initial volume'),volume.toFixed(3),'mL'],
  [L('최대 체적 상대오차','Max volume drift'),fmt(left.drift),''],
  [excess?L('최소 초과 두께','Min. excess'):L('최소 두께','Minimum thickness'),(Math.abs(left.min)<1e-12?0:left.min*4).toFixed(3),'mm'],
  [L('수평면 상대 L₂ · 10초','Flat L₂ · 10 s'),pct(error),'']];
- $('diagnostics').innerHTML=measures.map(([a,v,u])=>'<div><span>'+a+'</span><b>'+v+' <small>'+u+'</small></b></div>').join('');
- $('diagnosticHelp').textContent=(excess?L('A의 초과 두께를 사용한다. ','Using A’s excess field. '):'')+L('앞 세 값은 A의 결과다. L₂는 같은 격자·점성·반경에서 별도로 계산한 수평 원형 액막과 정확해의 10초 시점 비교다.','The first three values refer to A. L₂ is an independent flat-cap test at 10 s with matching grid, viscosity and radius.');
+ const tip=!!experiment.tracks;
+ if(tip)measures[0]=[L('A 전선 위치 X','A front X'),'—','cm'];
+ measures[1][0]=L('A 최대 체적 상대 변화','A max volume drift');
+ measures[3][0]=L('수평면 오차 L₂ · 10초','Flat L₂ error · 10 s');
+ $('diagnostics').innerHTML=measures.map(([a,v,u],i)=>'<div><span>'+a+'</span><b><strong'+(tip&&i===0?' id="liveTip"':'')+'>'+v+'</strong> <small>'+u+'</small></b></div>').join('');
+ $('diagnosticHelp').textContent=(tip?L('전선은 0.08 mm 이상인 마지막 셀의 오른쪽 끝이다. ','The front uses the last cell face at or above 0.08 mm. '):excess?L('A는 초과 두께 기준이다. ','A uses excess thickness. '):'')+
+  L('수평면 오차는 같은 설정의 원형 액막을 정확해와 비교한 값이다.','The flat check compares a separate circular film with its exact solution.');
+ $('coeffs').textContent+=L(' · 초기 체적 ',' · initial volume ')+volume.toFixed(3)+' mL';
  if(c==='ai'&&!pred)$('aiNote').textContent=L('아직 예측값이 없어 수평면 FVM을 표시한다.','Showing flat FVM until a prediction is loaded.');
 }
 function labelRun(o){return nameOf('shape',o.shape)+' · '+o.angle+'° · '+o.n+'²'+(experiment?.c==='parameters'?' · '+o.nu+' mm²/s':'')}
 function paint(canvas,run,more={}){
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
  const k=num('time');
  Plots.draw(canvas,{...run,type:view,values:run.frames[k],excess:displayed().excess,index:k,mode:'field',vmax:1,slice:num('slice'),lang,yaw,pitch,
  front:$('front').checked,contours:$('contours').checked,vectors:$('vectors').checked,...more});
@@ -215,9 +250,19 @@ function draw(){
  const {cfg,b,c,pred}=experiment,{left,right,excess}=displayed(), f=num('time'),T=(f/4).toFixed(2);
  const profile=view==='profile',delta=view==='difference',wide=profile||delta;
  const captionA=labelRun(cfg),captionB=c==='exact'?L('수평면 해석해','Flat exact solution'):pred?L('불러온 예측','Imported prediction'):labelRun(b);
+ if(experiment.tracks){
+  const xTip=experiment.tracks.tip[f];
+  $('liveTip').textContent=Number.isFinite(xTip)?xTip.toFixed(3):'—';
+ }
  drawFront(f,T);historyInfo(c==='exact');
  $('clock').textContent=T+' s';$('sliceV').textContent=(num('slice')*20).toFixed(1)+' cm';
  $('charts').className=wide?'wide':view==='surface'?'orbit':'';
+ $('mobileFields').hidden=wide;
+ const second=$('charts').hasAttribute('data-second');
+ [...$('mobileFields').children].forEach((btn,i)=>{
+  btn.textContent=i?'B · '+(c==='exact'?L('정확해','Exact'):pred?L('예측','Prediction'):c==='grid'?b.n+'²':c==='shapes'?nameOf('shape',b.shape):b.angle+'°'):'A · '+(c==='grid'?cfg.n+'²':c==='shapes'?nameOf('shape',cfg.shape):cfg.angle+'°');
+  btn.setAttribute('aria-pressed',i===Number(second));
+ });
  $('options').hidden=view!=='map';$('slicer').hidden=!(profile||view==='time');$('surfaceNote').hidden=view!=='surface';
  $('caption1').innerHTML=wide?(profile?'<b>A</b>'+captionA+' &nbsp; / &nbsp; <span style="color:#ffbf77">B ╌╌ </span>'+captionB:'<b>A − B</b>'+(excess?L('초과 두께 차이','Excess difference'):L('두께 차이','Thickness difference'))+' · '+T+' s'):'<b>A</b>'+captionA;
  $('caption2').innerHTML='<b>B</b>'+captionB+(view==='history'&&c==='exact'?L(' · 셀 중심 표본',' · cell-center samples'):'');
@@ -231,8 +276,12 @@ function draw(){
    paint($('plot2'),right,{physical:experiment.right.frames[f],sampled:c==='exact'});
  }
  const rel=gap(x,y);
- const measure=c==='exact'?L('해석해 대비 상대 오차','Relative error vs exact'):excess?L('초과 두께장 상대 차이','Relative excess gap'):L('전체 두께장 상대 차이','Relative total gap');
- const readout=T+' s  ·  '+measure+' L₂ '+(Number.isFinite(rel)?pct(rel):'—')+'   ·   '+L('왼쪽 계수 ','Run 1 coefficients ')+'A = '+left.A.toFixed(4)+'   B = '+left.B.toFixed(5);
+ const measure=c==='exact'?L('해석해 대비 상대 오차','Relative error vs exact'):
+  c==='grid'?L('격자 간 상대 차이','Relative grid gap'):
+  pred?L('예측 대비 상대 차이','Relative gap vs prediction'):
+  excess?L('조건 간 상대 차이 · 초과 두께','Across conditions · excess'):
+  L('조건 간 상대 차이 · 전체 두께','Across conditions · total');
+ const readout=measure+'　L₂ '+(Number.isFinite(rel)?pct(rel):'—');
  $('readout').textContent=readout;$('readout').dataset.restore=readout;
 }
 function playText(){$('play').textContent=playing?L('Ⅱ 정지','Ⅱ Pause'):L('▶ 재생','▶ Play')}
@@ -300,5 +349,15 @@ $('prediction').onchange=async()=>{
   prediction={cfg:a.cfg,frames:a.frames.map(x=>Float64Array.from(x))};schedule();
  }catch{ $('aiNote').textContent=L('파일 형식 또는 실험 조건이 다르다. 기존 화면을 유지한다.','Data or settings mismatch. Previous view retained.');$('prediction').value=''}
 };
+$('traceDetails').ontoggle=()=>{if($('traceDetails').open)draw()};
+$('mobileFields').onclick=e=>{
+ const btn=e.target.closest('button');
+ if(!btn)return;
+ $('charts').toggleAttribute('data-second',btn===$('mobileFields').lastElementChild);
+ draw();
+};
+for(const [anchor,details] of [['#checks','checkDetails'],['#model','equationDetails']]){
+ document.querySelector('nav a[href="'+anchor+'"]').onclick=()=>{$(details).open=true};
+}
 window.addEventListener('resize',draw);
 language();resetPreset('base');

@@ -23,3 +23,158 @@ header .wrap,.brand,nav,.row,.headline,.top,#presets,.sidehead,.paired,.plotnav,
 #readout{font-variant-numeric:tabular-nums}
 #trackingTime{flex-shrink:0}
 @media(max-width:650px){.traces{grid-template-columns:1fr}.traces .chart div{padding-left:11px}#frontPanel .sidehead h2{font-size:15px}#frontTest,#wetTest{font-size:13px}#frontTest td,#wetTest td{padding:10px 6px}}
+
+/* Keep the controls, fields, timeline and independent checks together. */
+.wrap{width:min(1340px,97%)}
+header .wrap{height:53px}
+.brand{font-size:19px}
+.brand svg{width:32px;height:32px}
+#lab{padding-top:16px}
+h1{font-size:clamp(23px,2.3vw,30px);letter-spacing:-.045em}
+h2{font-size:22px}
+.top{margin:11px 0 12px}
+.choices{display:flex;align-items:center;gap:5px;min-width:0}
+#presets,#views{gap:4px}
+#presets button{padding:6px 15px}
+.expand{display:inline-flex;gap:7px;align-items:center;border:none;color:#415e6d;padding:6px 10px;background:none;white-space:nowrap}
+.expand:after,summary:after{display:block;content:'';width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+.expand[aria-expanded=true]:after,details[open]>summary:after{transform:translateY(2px) rotate(-135deg)}
+#advanced{margin-top:15px;border-top:1px solid var(--line);padding-top:10px}
+#advanced>label{display:block;margin:9px 0 5px}
+summary{display:flex;justify-content:space-between;align-items:center;list-style:none;gap:12px;font-weight:650;color:var(--accent);cursor:pointer;font-size:14px;padding:5px 4px 5px 0}
+summary::-webkit-details-marker{display:none}
+summary:focus-visible{outline:2px solid #f5ad50}
+#advanced summary{font-size:13px}
+.insight{margin-top:15px;border-radius:10px;padding:14px;background:#edf6f3;color:#153e42}
+.insight h3{font-size:15px;letter-spacing:-.02em}
+.insight p{margin-top:7px;color:#39595f;font-size:13px;line-height:1.62}
+.workspace{grid-template-columns:257px minmax(0,1fr);gap:14px}
+aside.card{padding:17px}
+aside .control{margin:17px 0}
+.display{padding:12px 15px}
+#views button,.plotnav button{padding:5px 10px}
+#options,#slicer,#surfaceNote{min-height:25px;margin:6px 0 8px}
+#options input{margin-left:0}
+#options label,#slicer label{font-size:12.5px}
+#charts canvas,#charts.wide canvas{height:clamp(253px,min(29vw,100svh - 447px),400px)}
+#charts .chart div{min-height:28px;padding:9px 14px 0}
+#mobileFields{display:none}
+.track{margin:10px 0 0}
+.track button{padding-block:6px}
+#readout{font-size:13px;font-weight:600;min-height:21px;margin:5px 0 8px;color:#34515d}
+#diagnostics{padding-top:9px}
+#diagnostics b{font-size:20px;line-height:1.4}
+#diagnostics strong{font-weight:650}
+#diagnosticHelp{margin:3px 0 0;font-size:12px}
+#frontPanel{margin-top:10px;padding:5px 0 0}
+#traceDetails .sidehead{margin-top:10px}
+#frontPanel summary{font-size:13px}
+#basisPanel{padding:7px 10px;margin:6px 0}
+.chapter{padding-top:21px}
+.chapter .card{padding:16px 19px;margin-top:10px}
+.chapter .summary,.chapter .theory{padding-bottom:9px}
+.summary .verify{box-shadow:none;padding:12px 0 0;margin:13px 0;border:0;border-radius:0;border-top:1px solid var(--line)}
+.benchmarks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 15px}
+.benchmarks div{border-left:2px solid #8bc5b8;display:flex;flex-direction:column;padding:0 12px}
+.benchmarks span{font-size:13px;color:#465d69}
+.benchmarks b{color:#09584f;font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.benchmarks p{grid-column:1/-1;color:#516573;font-size:13px}
+#checkDetails,#equationDetails{border-top:1px solid var(--line);margin-top:10px;padding:6px 0 0}
+#equationDetails{border:0;padding:0}
+.lead,.accent p,.theory p{font-size:13.5px}
+#theory{padding:12px 0;gap:16px 30px}
+#theory h3,.accent h3{font-size:16px}
+#theory p{margin-top:4px}
+.math{font-size:22px;line-height:1.45;padding-block:10px}
+footer{padding:20px 0 30px}
+footer span{margin-right:auto}
+@media(max-width:1150px){
+ .workspace{grid-template-columns:230px minmax(0,1fr)}
+ .wrap{width:99%}
+ aside.card{padding:13px}
+ .display{padding:11px}
+ #options label{font-size:12px}
+ #diagnostics b{font-size:18px}
+ #diagnostics>div{padding-inline:7px}
+}
+@media(max-width:925px){
+ .workspace{grid-template-columns:minmax(0,1fr)}
+ .display{grid-row:1}
+ #charts canvas,#charts.wide canvas{height:clamp(260px,40vw,345px)}
+ #advanced,.insight{grid-column:1/-1;margin:0}
+ aside .control{margin:4px 0}
+ .insight h3,.insight p{display:inline;margin-right:9px}
+}
+@media(max-width:650px){
+ .wrap{width:100%}
+ header .wrap{height:47px}
+ .brand{font-size:17px}
+ .brand svg{height:28px;width:28px}
+ #lab{padding-top:12px}
+ .headline{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
+ h1{font-size:21px}
+ .status{margin:0;font-size:11px;align-self:center}
+ .top{margin:8px 0;gap:4px}
+ .choices,#views,#presets{gap:2px}
+ #views button,#presets button,.plotnav button,.expand,#reset{font-size:12px;padding:6px 8px}
+ #reset{font-size:0}
+ #reset:before{content:'↺';font-size:18px}
+ .expand{gap:5px}
+ .plotnav{gap:2px;align-items:center;flex-wrap:nowrap}
+ .display{padding:8px}
+ #slicer,#options{margin:5px 0;gap:5px}
+ #options label{font-size:11.5px;gap:0}
+ #options input{width:14px;height:14px}
+ #options{justify-content:space-between}
+ #mobileFields{display:flex;gap:4px;margin-bottom:5px}
+ #mobileFields button{flex:1;min-width:0;line-height:1.25;font-size:12px;padding:5px 2px}
+ #charts:not(.wide):not([data-second]) .chart:nth-child(2),#charts:not(.wide)[data-second] .chart:first-child{display:none}
+ #charts canvas,#charts.wide canvas{height:clamp(222px,min(76vw,100svh - 528px),342px)}
+ #charts .chart div{font-size:12px;min-height:24px;padding:7px 11px 0}
+ .track{margin-top:7px}
+ #diagnostics{gap:5px;padding-top:6px}
+ #diagnostics span{font-size:11px}
+ #diagnostics b{font-size:16px}
+ #readout{font-size:12px;margin:4px 0}
+ #diagnosticHelp{font-size:11.5px}
+ #frontPanel{margin-top:6px;padding-top:1px}
+ #frontPanel summary{font-size:12px}
+ #historyNote,#basisPanel{margin:5px 0;padding:6px;font-size:12px}
+ #basisPanel .hint{font-size:11px}
+ #basisPanel{gap:5px}
+ aside.card{padding:14px}
+ aside .control{margin:10px 0}
+ #advanced,.insight{margin-top:10px}
+ .chapter{padding-top:18px}
+ .chapter .card{padding:12px}
+ .benchmarks{grid-template-columns:1fr;gap:9px}
+ .benchmarks div{display:grid;grid-template-columns:1fr auto;align-items:center;padding-right:0}
+ .benchmarks b{grid-column:2;grid-row:1/3;font-size:17px}
+ .benchmarks span,.benchmarks p{font-size:12px}
+ .math{font-size:17px;padding:8px}
+ .math small{font-size:14px}
+ .summary .verify{gap:12px;padding:10px 0 0}
+ footer{gap:10px;flex-wrap:wrap}
+}
+@media(max-width:385px){
+ #views button,#presets button,.plotnav button,.expand,#reset{padding:5px}
+ .plotnav button,#views button{font-size:11px}
+ #options label{font-size:10.8px}
+ .status{font-size:10px}
+}
+.skip,.skipback{display:none}
+@media(max-width:925px){
+ .skipback{display:inline-block;font-size:13px;text-decoration:none;margin-left:auto}
+}
+@media(max-width:650px){
+ .skip{display:inline-block;margin-left:auto;font-size:12px;font-weight:600}
+ #lang{margin-left:0}
+ header .wrap{gap:9px}
+ #controls,#charts{scroll-margin-top:8px}
+}
+@media(max-width:360px){
+ .brand{gap:6px;font-size:15px}
+ #lang{padding-inline:7px;font-size:12px}
+ .skip{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

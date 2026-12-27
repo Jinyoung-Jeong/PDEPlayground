@@ -107,6 +107,34 @@ def compare(options):
     return meta, fields[:41], fields[41], discrepancy
 
 
+def check_transport():
+    """Test the sign of advection and time scaling independently of a fine grid."""
+    seed = np.zeros((4, 4))
+    seed[1, -1] = 1.0
+    for angle in (0, 24):
+        meta, frames, _, _ = compare(dict(n=4, shape="custom", angle=angle,
+                                          nu=2000, custom=seed.ravel().tolist()))
+        # Over 0.025 scaled time, the pulse takes one step across a periodic face.
+        # Symmetric diffusion cancels in the difference between its two neighbors.
+        assert meta["steps"] == 40
+        measured = frames[1, 1, 0] - frames[1, 1, 2]
+        expected = 9.81 * 0.004**2 * 10 * math.sin(math.radians(angle))
+        expected *= 0.025 / (3 * 0.002 * 0.20 * 0.25)
+        np.testing.assert_allclose(measured, expected, atol=1e-14, rtol=1e-13)
+        print(f"Direction at {angle} deg, downstream minus upstream: {measured:.6f}")
+
+    # Doubling viscosity halves both flux terms. The saved times can cause
+    # slightly different step partitions even at the same effective time.
+    base = dict(n=96, angle=24, radius=0.135, shape="cap")
+    _, fast, _, _ = compare(dict(base, nu=2000))
+    _, slow, _, _ = compare(dict(base, nu=4000))
+    tips = downslope_cm(np.stack([fast[20], slow[40]]))
+    gap = relative_l2(slow[40], fast[20])
+    np.testing.assert_allclose(tips, 11.875, atol=1e-12)
+    assert gap < 5e-5
+    print(f"Viscosity scaling, tips {tips[0]:.3f} / {tips[1]:.3f} cm, field gap {gap:.6%}")
+
+
 def benchmark():
     """Use the same discretization in independent code at higher resolution."""
     config = dict(angle=24, nu=2000, radius=0.135, shape="cap")
@@ -160,6 +188,7 @@ def main():
     args = parser.parse_args()
     subprocess.run(["node", str(ROOT / "tests" / "solver.cjs")], check=True)
     check_drawings()
+    check_transport()
     brush = np.zeros((128, 128))
     brush[97:111, 20:46] = 0.83
     brush[22:48, 124:] = 0.52  # Exercise transport across the periodic seam.

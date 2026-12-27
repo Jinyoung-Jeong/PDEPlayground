@@ -4,7 +4,12 @@
 
 브라우저에서 얇은 액막이 중력에 의해 퍼지는 과정을 계산한다. 한국어와 영어를 전환할 수 있다. 계산에는 인터넷이나 서버가 필요하지 않다. 수평면에서는 같은 두께 기준으로 반경을 검산하고, 경사면에서는 전선의 위치를 시간에 따라 추적한다. 바탕막 효과는 같은 봉우리의 초과 두께로 비교한다.
 
+**[Open the live viewer · 웹 실험 열기](https://jinyoung-jeong.github.io/PDEPlayground/)**
+
 ## Run the viewer
+
+The viewer starts at 10 s. Press Play to restart from release. The current A/B relative L₂ gap uses B as the denominator. The flat check always compares a circular release at 10 s with its exact solution. Open **More** beside the presets or the plot tabs for extra experiments and views. On phones, switch between A and B or use Profile to see both curves together.
+
 
 Open [docs/index.html](docs/index.html) in a modern browser. All plot and solver code is local. The standalone file executes the numerical kernel in the page. A static HTTP host runs it in a Web Worker. For a local server, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [the local viewer](http://127.0.0.1:8000/).
 
@@ -13,7 +18,7 @@ Open [docs/index.html](docs/index.html) in a modern browser. All plot and solver
 3. **Prewetted bed / 얇은 바탕막** compares a compact dry-bed cap against a smooth mound on 0.4 mm of liquid. Their shapes and volumes differ.
 4. **Base film effect / 바탕막 효과** adds a uniform 0.4 mm base to the second of two identical mounds. Tiny positive Gaussian tails remain in the first case. The default excess-thickness gap is zero at release. Toggle total thickness to see the initial 60.53% gap at 96² due to the film itself. Flux directions and downloaded fields always use total thickness.
 5. **Two caps / 두 액막** releases two circular caps. **Steep · low viscosity / 급경사 · 낮은 점성** changes both the tilt to 40° and the kinematic viscosity to 1,000 mm²/s. To isolate viscosity, keep the angle fixed in the parameter comparison.
-6. Set the slope, viscosity, initial radius and mesh size or draw an initial film. The overlay at 0.08 mm approximates the front. It does not locate an exact contact line, and no such contour is expected across a uniform 0.4 mm base. Arrows give the direction of depth-averaged flow. The 3D height scale is exaggerated.
+6. Set the slope, viscosity, initial radius and mesh size or draw an initial film. For a Gaussian, R is a width scale. The overlay is an interpolated 0.08 mm contour. The reported tip uses the rightmost qualifying cell face. It does not locate an exact contact line, and no such contour is expected across a uniform 0.4 mm base. Arrows give the direction of depth-averaged flow. The 3D height scale is exaggerated.
 
 ## Physics and numerics
 
@@ -48,6 +53,7 @@ python tests/prewet.py
 
 - [physics/gravity_current.py](physics/gravity_current.py) implements NumPy FVM and the independent flat similarity formula. [docs/solver.js](docs/solver.js) is the JavaScript kernel. Both use the same numerical scheme.
 - [tests/verify.py](tests/verify.py) compares all 41 snapshots between implementations, then checks [the saved benchmark](docs/benchmark.js). Run with `--write` to refresh the benchmark after reviewing any changed results.
+- The transport checks use one wet cell on the last column of a 4 × 4 periodic mesh. After one step the downstream-minus-upstream thickness is 0 for a flat bed and 0.053201 at 24°. For a separate 96² test the front reaches 11.875 cm both at 5 s with ν = 2,000 mm²/s and at 10 s with twice this viscosity.
 - The flat release has `h = τ^(−1/4) [1 − r² τ^(−1/4)/R²]₊^(1/3)`, `τ = 1 + 16Bt/(3R²)`, with Euclidean r from the center. Cell-center samples are compared before the support reaches any periodic image. The reference does not test downhill transport.
 - On the slope, use the 256² Python solution projected by cell overlap. These differences measure grid sensitivity. Shared discretization errors can remain. The A−B map follows the selected total or excess basis. The fixed wet-bed table always compares excess thickness with each case's own 256² excess field.
 - The live volume check uses the maximum relative drift over the 41 frames. The history for a sampled analytic solution can vary with sampling at the moving edge. Figures in the verification section use fixed parameters, independent of the controls.
@@ -81,7 +87,7 @@ The semester will use the same viewer with new solution sources. Future studies 
 
 ## Repository and publication
 
-The `hw1` branch and tag `hw1-v1.1.0` record the revised viewer and checks. The original tag `hw1-v1.0.0` remains available. The deployable snapshot on `main` serves the static site from `docs/`. Keep reports, student identifiers, data and the AI transcript outside the public files. For a later approved deployment, select `main` and `/docs` as the Pages source and verify both links while signed out.
+GitHub Pages serves the static site from /docs on main. The hw1 branch and tag hw1-v1.2.0 mark the submission version. Reports, student information, and the private conversation log stay outside the published files.
 
 ## Sources and disclosure
 

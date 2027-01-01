@@ -4,13 +4,139 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PDE Playground · Viscous gravity currents</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./study.css">
 </head>
 <body>
 <header><div class="wrap">
 <a class="brand" href="#lab" aria-label="PDE Playground"><svg width="37" height="37" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#0a625d"/><path d="M5 17C14 17 12 8 21 8Q28 8 32 14M5 23C14 23 13 14 21 14Q28 14 32 20M5 29C14 29 14 20 21 20Q28 20 32 26" stroke="#aeffdb" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>PDE Playground</a>
+<div id="assignments"><a href="#lab" aria-current="page">HW1</a><a href="#hw2">HW2</a></div>
 <nav><a href="#lab" data-i="lab"></a><a href="#checks" data-i="checks"></a><a href="#model" data-i="model"></a></nav>
 <a class="skip" data-i="jump" href="#controls"></a><button id="lang">English</button></div></header>
 <main class="wrap">
+<section id="study" hidden>
+<div class="headline">
+  <h1 data-s="title"></h1>
+  <div class="status"><i></i><span id="studyStatus" aria-live="polite"></span></div>
+</div>
+<details id="studyMovies">
+  <summary>
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="14" fill="currentColor"/><path d="M11 8.5 20 14 11 19.5Z" fill="white"/></svg>
+    <span data-s="moviesTitle"></span>
+    <span class="movie-guide" data-s="moviesGuide"></span>
+    <span class="movie-duration" data-s="moviesDuration"></span>
+  </summary>
+  <div class="movie-body">
+    <div class="movie-bar">
+      <div class="movie-choices" role="group" id="studyMovieChoices">
+        <button type="button" data-movie="models" data-s="moviesModels" aria-controls="studyMovie" aria-pressed="true"></button>
+        <button type="button" data-movie="residuals" data-s="moviesResiduals" aria-controls="studyMovie" aria-pressed="false"></button>
+      </div>
+      <div class="movie-links">
+        <a id="studyMovieOpen" target="_blank" rel="noopener" data-s="moviesOpen"></a>
+        <a id="studyMovieSave" download data-s="moviesSave"></a>
+      </div>
+    </div>
+    <p id="studyMovieCaption" aria-live="polite"></p>
+    <video id="studyMovie" controls playsinline preload="none" aria-describedby="studyMovieCaption studyMovieHelp"></video>
+    <p id="studyMovieError" role="status" data-s="moviesError" hidden></p>
+    <div class="movie-bar">
+      <div class="movie-jumps" id="studyMovieJumps" role="group">
+        <button type="button" data-time="0" data-s="moviesStart"></button>
+        <button type="button" data-time="7" data-s="moviesBoundary"></button>
+        <button type="button" data-time="10" data-s="moviesEnd"></button>
+      </div>
+      <span class="movie-meta" data-s="moviesMeta"></span>
+    </div>
+    <p id="studyMovieHelp" data-s="moviesHelp"></p>
+  </div>
+</details>
+<div id="studyControls" class="card" hidden>
+  <div class="study-options">
+    <label><span data-s="method"></span><select id="studyGroup"></select></label>
+    <label><span data-s="data"></span><select id="studyPercent"></select></label>
+    <label id="studyWeightControl" hidden><span data-s="weight"></span><select id="studyWeight"></select></label>
+    <label><span data-s="seed"></span><select id="studySeed"></select></label>
+    <label><span data-s="step"></span><select id="studyStep"></select></label>
+  </div>
+  <div class="study-meta"><span id="studyMethod"></span><span>24° · 2,000 cSt · 96² · 10 s</span></div>
+  <p id="studyTerms" data-s="terms"></p>
+  <p id="studyIntegral" hidden></p>
+</div>
+<div id="studyResults" hidden>
+  <div id="studyTabs">
+    <button aria-pressed="true">FVM</button>
+    <button aria-pressed="false" data-s="pred"></button>
+    <button aria-pressed="false" data-s="error"></button>
+  </div>
+  <div id="studyMaps">
+    <div class="chart"><h3 data-s="ref"></h3><canvas id="studyFvm"></canvas></div>
+    <div class="chart"><h3 id="studyPredTitle"></h3><canvas id="studyPred"></canvas></div>
+    <div class="chart"><h3 data-s="diff"></h3><canvas id="studyDiff"></canvas></div>
+  </div>
+  <output id="studyPoint"></output>
+  <div id="studyTimePanel" class="card">
+    <div class="study-play">
+      <button id="studyPlay" class="primary"></button>
+      <output id="studyTime" for="studyFrame"></output>
+      <span id="studyZone"></span>
+      <output id="studyScore"></output>
+    </div>
+    <input id="studyFrame" type="range" min="0" max="40" step="1" value="20">
+    <canvas id="studyCurve" role="img"></canvas>
+    <div class="study-guide"><span data-s="window"></span><span data-s="future"></span><span id="studyRate"></span></div>
+  </div>
+  <div id="studyDetail" class="card">
+    <div id="studyScores">
+      <h2 data-s="scores"></h2>
+      <div><span data-s="held"></span><strong id="studyInterp"></strong></div>
+      <div><span data-s="all"></span><strong id="studyFuture"></strong></div>
+    </div>
+    <p id="studyNotes"></p>
+    <details id="studyWeights" hidden>
+      <summary data-s="weightTitle"></summary>
+      <p data-s="weightHelp"></p>
+      <label><span data-s="measure"></span>
+        <select id="studyWeightMetric">
+          <option value="errors" data-s="errors"></option>
+          <option value="front" data-s="front"></option>
+          <option value="volume" data-s="volume"></option>
+          <option value="gradients" data-s="gradients"></option>
+        </select>
+      </label>
+      <p id="studyWeightNotes"></p>
+      <div class="tablewrap" tabindex="0">
+        <table>
+          <thead><tr>
+            <th scope="col" data-s="weight"></th>
+            <th scope="col" data-s="strong"></th>
+            <th scope="col" data-s="box"></th>
+          </tr></thead>
+          <tbody id="studyWeightRows"></tbody>
+        </table>
+      </div>
+    </details>
+    <details id="studyComparison" hidden>
+      <summary data-s="compareTitle"></summary>
+      <p data-s="compareHelp"></p>
+      <p id="studyReference"></p>
+      <div class="tablewrap" tabindex="0">
+        <table>
+          <thead><tr>
+            <th scope="col" data-s="measure"></th>
+            <th scope="col"><button type="button" data-pick="hybrid" data-s="fixedStrong"></button></th>
+            <th scope="col"><button type="button" data-pick="improved" data-s="adaptive"></button></th>
+            <th scope="col"><button type="button" data-pick="box" data-s="fixedIntegral"></button></th>
+          </tr></thead>
+          <tbody id="studyComparisonRows"></tbody>
+        </table>
+      </div>
+      <p data-s="comparePhysics"></p>
+      <p data-s="compareMass"></p>
+      <p data-s="compareCost"></p>
+    </details>
+  </div>
+</div>
+</section>
 <section id="lab">
 <div class="headline"><h1 data-i="title"></h1><div class="status"><i></i><span id="status" aria-live="polite"></span></div></div>
 
@@ -100,4 +226,5 @@
 <div class="row"><button id="clear" data-i="clear"></button><button id="apply" class="primary" data-i="apply"></button></div>
 </dialog>
 <script src="solver.js"></script><script src="benchmark.js"></script><script src="charts.js"></script><script src="content.js"></script><script src="app.js"></script><script src="sketch.js"></script>
+<script src="study.js"></script>
 </body></html>

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDE Playground · HW2 활성화 함수 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f0;color:#102d40;font:15px/1.58 "Segoe UI","Malgun Gothic",sans-serif;word-break:keep-all;--teal:#066858;--brick:#ab4422;--rule:#d7e1df;font-variant-numeric:tabular-nums}
+main,header>div{margin:auto;max-width:1240px;padding:0 24px}header{background:white;border-bottom:1px solid var(--rule)}header>div,.bar,.ctrl,.btns{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header>div{height:66px;font-weight:750;font-size:20px;letter-spacing:-.7px}
+.small,footer,p{color:#516878;font-size:13px;font-weight:400;letter-spacing:0}header .small{margin-left:auto}h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-1.2px}h2{font-size:18px;letter-spacing:-.4px}
+.bar{justify-content:space-between;margin:22px 0 14px}.ctrl{gap:16px;justify-content:space-between;padding:15px 0}button,select{font:inherit;background:white;border:1px solid #c9d6d2;cursor:pointer;color:#163546;padding:8px 12px;border-radius:8px;font-size:14px;font-weight:600;min-height:40px;max-width:100%}button[aria-pressed=true],#play{background:var(--teal);border-color:var(--teal);color:white}button:hover{box-shadow:0 0 0 2px #06976933}
+section{background:white;border-radius:15px;border:1px solid var(--rule);padding:0 19px 15px;margin-bottom:18px}#maps{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}figure{margin:0;background:#0b2035;border-radius:10px;overflow:hidden}figcaption{color:#f8fbfc;font-size:14px;padding:12px 16px 0}figcaption span{color:#82e6cf;margin-right:8px;font-weight:700}canvas{width:100%;height:clamp(235px,27vw,331px);display:block}
+#play{min-width:68px}.time{font-size:16px;min-width:74px;text-align:right;color:#0b6256}#zone{font-weight:700;color:var(--brick)}#t{flex:1;min-width:100px;accent-color:#087969;cursor:pointer}#summary{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);padding-top:11px;gap:10px}
+#summary b{display:block;font-size:21px;font-weight:650;color:#132e41}#line{width:100%;height:148px;display:block;cursor:pointer}#line text{font-size:12px;fill:#506576}.btns{gap:6px}#selection{min-width:min(290px,100%)}#table{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}td,th{text-align:right;border-bottom:1px solid #e2e9e5;padding:9px 12px}th{font-size:12px;color:#4e6371;background:#f4f7f5}td:first-child,th:first-child{text-align:left}tr.active{background:#e5f6ee;color:#00594d}td button{padding:2px 0;border:none;min-height:0;color:var(--teal);background:none}#explain{margin-top:12px}footer{padding-bottom:30px}
+@media(max-width:800px){#maps{grid-template-columns:repeat(2,minmax(0,1fr))}figure:last-child{grid-column:1 / 3}main,header>div{padding:0 12px}section{padding:0 12px 14px}canvas{height:clamp(215px,41vw,340px)}#summary{grid-template-columns:repeat(2,1fr)}#zone{font-size:12px}.ctrl{gap:8px}header .small{display:none}}
+@media(max-width:520px){#maps{display:block}figure{margin-bottom:6px}canvas{height:290px}#summary b{font-size:17px}h2{font-size:16px}#zone{display:none}#selection{width:100%}header>div{height:55px}}
+#activation{display:flex;gap:4px}#activation[hidden],#other[hidden]{display:none}
+#other{font-size:13px;padding:8px 0;color:#665294}details{margin:14px 0 4px;font-size:14px}summary{cursor:pointer;color:var(--teal);font-weight:600}
+details p{margin:6px 0;max-width:960px}#legend{font-size:13px;color:#116c5b}#legend em{color:#7454a3;font-style:normal}#legend em:before{content:"　┄ "}
+</style>
+</head>
+<body>
+<header><div><svg width="35" height="35" viewBox="0 0 38 38"><rect width="38" height="38" rx="11" fill="#0a625d"/><path d="M5 17C14 17 12 8 21 8Q28 8 32 14M5 23C14 23 13 14 21 14Q28 14 32 20M5 29C14 29 14 20 21 20Q28 20 32 26" stroke="#aeffdb" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>PDE Playground<span style="color:#147464">HW2</span><span class="small">MECH0790　/　점성 중력류</span></div></header>
+<main>
+<div class="bar"><div><h1>액막의 이동을 어디까지 예측할까?</h1>
+<p>경사면 24° · 동점도 2,000 mm²/s · 96 × 96 격자 · 초기 반지름 2.7 cm</p></div><b id="zone"></b></div>
+<section>
+<div class="ctrl"><div class="btns"><div id="activation" role="group" aria-label="활성화 함수"><button id="primary"></button><button id="secondary"></button></div><select id="selection" aria-label="모델과 관측점 조건"></select></div><p>지도와 곡선은 시드 17입니다.</p><div class="btns"><button id="edge" aria-pressed="false">0.08 mm 등고선</button><button id="split">7초로 이동</button></div></div>
+<div id="maps">
+<figure><figcaption><span>A</span> FVM 수치해</figcaption><canvas id="ref" aria-label="수치해"></canvas></figure>
+<figure><figcaption><span>B</span> <strong id="name"></strong></figcaption><canvas id="pred" aria-label="신경망 예측"></canvas></figure>
+<figure><figcaption><span>B − A</span> 두께 오차</figcaption><canvas id="diff" aria-label="예측과 수치해의 차이"></canvas></figure>
+</div>
+<div class="ctrl"><button id="play">재생</button><input id="t" type="range" min="0" max="40" value="40" aria-label="시간"><b class="time" id="time"></b></div>
+<div id="summary" class="small"><div>현재 상대 L₂ 오차<b id="now"></b></div><div>초기 체적 대비 오차<b id="vol"></b></div><div><span id="metric">보간 오차</span> · 시드 평균<b id="in"></b></div><div>외삽 오차 · 시드 평균<b id="out"></b></div></div>
+<div id="other"></div>
+<p id="matched"></p>
+<div class="ctrl" style="padding-bottom:2px"><h2>시간별 상대 L₂ 오차</h2><span id="legend"></span><p>7초 이후는 정답과 물리 제약을 모두 제외한 구간입니다.</p></div>
+<svg id="line" role="img" aria-label="전체 영역 상대 오차와 외삽 구간"></svg>
+<p>오차 계산에는 음수 예측도 포함했습니다. 두께 지도에서 0 미만은 가장 낮은 색으로 표시합니다. 지도는 0.25초, 오차 곡선은 0.05초 간격입니다.</p>
+</section>
+<section>
+<div class="ctrl"><h2 id="caption">조건별 평균과 표준편차</h2><div class="btns"><button id="main" aria-pressed="true">관측점 수</button><button id="few" aria-pressed="false">관측 시각 수</button></div></div>
+<div id="table"></div><p id="explain"></p>
+<details><summary>오차와 물리 손실 읽는 법</summary>
+<p>상대 L₂ 오차는 두께 차이의 L₂ 노름을 같은 지점의 FVM 두께 노름으로 나눈 백분율입니다. 0%면 완전히 일치하고, 100%를 넘을 수도 있습니다. 데이터 10%는 학습에 사용한 관측값 수를 뜻합니다.</p>
+<p>보간 평가는 0.05–7초의 미관측 공간점 140,000개를 사용합니다. 외삽 평가는 7.05–10초의 552,960개 값을 한꺼번에 사용합니다. 곡선은 한 시각의 전체 격자 오차이므로 집계값과 다를 수 있습니다.</p>
+<p>7초 전후의 차이를 확인하기 위해 4.05–7초의 보간 시험점 60,000개를 골라 정확히 3초 뒤 같은 위치에서 다시 평가했습니다. 같은 시간 길이와 같은 위치에서 비교한 보조 지표입니다.</p>
+<p>Hybrid는 점마다 두께 변화율과 유량 발산의 합을 0에 가깝게 합니다. Integral은 작은 상자에서 두께 적분의 변화량과 순유출량의 합을 0에 가깝게 합니다. 두 모델에 같은 초기조건, 주기 경계조건과 관측값을 줬습니다.</p>
+</details>
+</section>
+<footer>각 조건은 같은 네트워크로 5,000회 갱신했습니다. 시드 17·29·43의 결과를 사용했습니다. AI 활용 · OpenAI Codex가 실험 구현과 결과 시각화를 도왔습니다.</footer>
+</main>
+<script>/*HW1_PLOTS*/</script>
+<script>
+'use strict';
+const data=/*HW2_FIELDS*/;
+const $=id=>document.getElementById(id);
+const names={mlp:'MLP surface fitting',conditions:'Data + IC/BC',hybrid:'Hybrid PINN (강형)',physics:'Physics only',box:'Integral PINN (적분형)'};
+const pct=v=>(v*100).toFixed(2)+'%';
+const act=r=>r.activation==='silu'?'SiLU':'Tanh';
+let rows=data.fields,chosen,frames,interval=null,few=false,alt=false,comparison=null;
+$('primary').textContent=act(rows[0]);
+$('secondary').hidden=!rows[0].paired;
+if(rows[0].paired)$('secondary').textContent=act(rows[0].paired);
+function switchActivation(value){
+  alt=value;rows=alt?data.fields.map(r=>r.paired):data.fields;
+  choose(+$('selection').value,true);
+}
+$('primary').onclick=()=>switchActivation(false);
+$('secondary').onclick=()=>switchActivation(true);
+function decode(obj) {
+ const raw=Uint8Array.from(atob(obj.encoded), c=>c.charCodeAt(0));
+ const values=Float32Array.from(new Int16Array(raw.buffer),v=>v*obj.scale);
+ return Array.from({length:41},(_,k)=>values.subarray(k*9216,(k+1)*9216));
+}
+const ref=decode(data.reference);
+function label(r) {
+ return names[r.group] + (r.percent?' · '+r.percent+'%':'') + (r.observed_frames && r.observed_frames<140?' · '+r.observed_frames+'개 시각':'');
+}
+rows.forEach((r,i)=>$('selection').add(new Option(label(r),i)));
+function chart(k){
+ const el=$('line'), w=el.clientWidth, R=w-14, L=44, b=116, y0=14;
+ const top=Math.max(.1,Math.ceil(Math.max(...chosen.errors,...(comparison?.errors||[]))*10)/10);
+ const x=j=>L+(R-L)*j/200, y=v=>b-(b-y0)*v/top;
+ const txt=(a,c,s,align='middle')=>'<text x="'+a+'" y="'+c+'" text-anchor="'+align+'">'+s+'</text>';
+ let svg='<rect x="'+x(140)+'" y="7" width="'+(R-x(140))+'" height="109" fill="#fff0e4"/>';
+ for (const v of [0,top/2,top]) svg+='<path d="M44 '+y(v)+' H'+R+'" stroke="#dce6e3"/>'+txt(36,y(v)+4,Math.round(v*100)+'%','end');
+ for(const a of (w<500?[0,40,80,140,200]:[0,20,40,60,80,100,120,140,160,180,200]))svg+=txt(x(a),137,a/20+'s');
+ svg+='<path stroke="#b95121" stroke-dasharray="4 3" d="M'+x(140)+' 7V116"/>';
+ if(comparison) svg+='<polyline fill="none" stroke="#7454a3" stroke-width="1.9" stroke-dasharray="6 4" points="'+comparison.errors.map((v,j)=>x(j)+','+y(v)).join(' ')+'"/>';
+ svg+='<polyline fill="none" stroke="#057264" stroke-width="2.4" points="'+chosen.errors.map((v,j)=>x(j)+','+y(v)).join(' ')+'"/>';
+ el.innerHTML=svg+'<path d="M'+x(k)+' 7V116" stroke="#102d40"/><circle cx="'+x(k)+'" cy="'+y(chosen.errors[k])+'" fill="#102d40" r="4"/>';
+}
+function draw(){
+ const j=+$('t').value, k=5*j, a=ref[j], b=frames[j], delta=b.map((v,i)=>v-a[i]);
+ const opt={type:'map',index:j,n:96,lang:'ko',vmax:1,front:$('edge').ariaPressed==='true'};
+ Plots.draw($('ref'),{...opt,values:a}); Plots.draw($('pred'),{...opt,values:b});
+ Plots.draw($('diff'),{...opt,values:delta,mode:'difference',vmax:Math.max(.05, ...delta.map(Math.abs))});
+ $('time').textContent=(j/4).toFixed(2)+' s';
+ $('zone').textContent=j>28?'외삽 구간  /  7초 초과':j?'학습 시간 구간  /  7초 이내':'초기조건';
+ $('now').textContent=pct(chosen.errors[k]); $('vol').textContent=pct(chosen.volumes[k]);chart(k);
+}
+function showTable(state){
+ few=state;$('main').ariaPressed=String(!few);$('few').ariaPressed=String(few);
+ $('caption').textContent=act(chosen)+' · 평균 ± 표준편차 · 낮을수록 정확';
+ let tab='<table><thead><tr><th>모델</th><th>관측점</th><th>관측 시각</th><th>'+(few?'공통 시험점':'보간')+' (%)</th><th>외삽 (%)</th><th>10초 (%)</th></tr></thead><tbody>';
+ const stat=(r,key)=>'<td>'+(100*r[key]).toFixed(2)+' ± '+(100*r[key+'_sd']).toFixed(2)+'</td>';
+ rows.forEach((r,i)=>{
+   if(few ? r.percent!==3 : (r.observed_frames && r.observed_frames!==140))return;
+   tab+='<tr class="'+(chosen===r?'active':'')+'"><td><button data-choice="'+i+'">'+names[r.group]+'</button></td><td>'+r.labels.toLocaleString('en-US')+'</td><td>'+r.observed_frames+'</td>'+stat(r,few?'query':'interp')+stat(r,'future')+stat(r,'final_l2')+'</tr>';
+ });
+ $('table').innerHTML=tab+'</tbody></table>';
+ $('explain').textContent=(few?'1,680점을 여러 시각으로 나눠 측정했습니다. 공통 시험점은 23개 시각의 23,000점입니다.':'100%는 56,000점입니다. 물리 전용 모델에는 내부 관측값을 주지 않았습니다.')+' 모델 이름을 선택하면 위에 표시됩니다. 7초 수치해 전체를 고정하는 참고 예측의 외삽 오차는 '+pct(data.frozen)+'입니다.';
+}
+function stop(){clearInterval(interval);interval=null;$('play').textContent='재생'}
+function choose(i,tab=false){
+ stop(); chosen=rows[i]; frames=decode(chosen); $('selection').value=i;
+ comparison=alt?data.fields[i]:chosen.paired;
+ $('primary').ariaPressed=String(!alt);$('secondary').ariaPressed=String(alt);
+ $('legend').innerHTML='━ '+act(chosen)+(comparison?'<em>'+act(comparison)+'</em>':'');
+ const sparseTime=chosen.percent===3&&((tab&&few)||(chosen.observed_frames>0&&chosen.observed_frames<140));
+ $('metric').textContent=sparseTime?'공통 시험점 오차':'보간 오차';
+ $('name').textContent=names[chosen.group]+' · '+act(chosen);$('in').textContent=pct(sparseTime?chosen.query:chosen.interp);$('out').textContent=pct(chosen.future);
+ $('other').hidden=!comparison;
+ $('matched').textContent=act(chosen)+' · 같은 위치 60,000점씩 비교　4.05–7초 '+pct(chosen.matched_late)+'　→　7.05–10초 '+pct(chosen.matched_future)+'　(시드 평균)';
+ if(comparison)$('other').textContent=act(comparison)+'의 같은 조건 평균　'+(sparseTime?'공통 시험점 오차 ':'보간 오차 ')+pct(sparseTime?comparison.query:comparison.interp)+'　·　외삽 오차 '+pct(comparison.future);
+ showTable(tab?few:chosen.observed_frames>0&&chosen.observed_frames<140);draw();
+}
+$('selection').onchange=e=>choose(+e.target.value);
+$('table').onclick=e=>{if(e.target.dataset.choice!==undefined){choose(+e.target.dataset.choice,true);window.scrollTo({top:0,behavior:'smooth'})}};
+$('edge').onclick=e=>{e.target.ariaPressed=String(e.target.ariaPressed!=='true');draw()};
+$('split').onclick=()=>{stop();$('t').value=28;draw()};
+function selectSeries(useFew){
+ const first=rows.findIndex(r=>useFew?r.percent===3:r.observed_frames===140);
+ if(first<0)return;
+ few=useFew;
+ const keep=few?chosen.percent===3:!chosen.observed_frames||chosen.observed_frames===140;
+ choose(keep?rows.indexOf(chosen):first,true);
+}
+$('main').onclick=()=>selectSeries(false);$('few').onclick=()=>selectSeries(true);
+$('line').onclick=e=>{stop();$('t').value=Math.round((e.clientX-$('line').getBoundingClientRect().left-44)/($('line').clientWidth-58)*40);draw()};
+$('t').oninput=()=>{stop();draw()};
+$('play').onclick=()=>{if(interval){stop();return}if(+$('t').value===40)$('t').value=0;draw();$('play').textContent='정지';interval=setInterval(()=>{$('t').value=+$('t').value+1;draw();if(+$('t').value===40)stop()},200)};
+choose(0);window.addEventListener('resize',draw);
+</script>
+</body>
+</html>

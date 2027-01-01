@@ -1,6 +1,19 @@
 # The private report and AI transcript must remain local.
 /reports/
 /private/
+# Local authoring tools require the private report and conversation sources.
+/hw2/report30.py
+/hw2/evidence30.py
+/hw2/budget_report.py
+/hw2/integral_report.py
+/hw2/integral_evidence.py
+/hw2/weight_report.py
+/hw2/weight_evidence.py
+/hw2/weight_findings.py
+/tests/hw2_review.cjs
+/tests/hw2_integral.cjs
+/tests/hw2_weights.cjs
+/tests/hw2_budget.cjs
 /artifacts/
 /datasets/
 *.docx

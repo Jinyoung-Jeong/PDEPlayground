@@ -1,0 +1,9 @@
+# HW2 reference environment: Python 3.12.4. OpenAI Codex assisted with verification.
+# For the CPU build install torch==2.5.1 from the PyTorch CPU index first.
+# Korean figures require a system font, e.g. Malgun Gothic or Noto Sans CJK KR.
+numpy==1.26.4
+torch==2.5.1
+pandas==2.2.2
+matplotlib==3.10.7
+ujson==5.10.0
+Markdown==3.4.1

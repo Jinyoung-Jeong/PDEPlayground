@@ -1,5 +1,19 @@
 # PDE Playground
 
+## HW2 · Neural solvers for a viscous gravity current
+
+**[Open the HW2 viewer · HW2 실험 열기](https://jinyoung-jeong.github.io/PDEPlayground/#hw2)** · [Comparison videos](https://jinyoung-jeong.github.io/PDEPlayground/?video=models#hw2) · [Training and evaluation](hw2/README.md)
+
+Compare the finite-volume solution with MLP surface fitting, PDE + IC + BC, and Data + PDE + IC + BC. Select the data budget, seed and training step. The viewer shows the spatial error and relative L₂ error over time. The 7 s line marks the end of training. The interval from 7.05 to 10 s tests temporal extrapolation.
+
+- [Model comparison](https://jinyoung-jeong.github.io/PDEPlayground/?video=models#hw2) and [residual comparison](https://jinyoung-jeong.github.io/PDEPlayground/?video=residuals#hw2) show seed 17 after 30,000 updates. Each network predicts the thickness at each coordinate directly.
+- [PDE loss weights](https://jinyoung-jeong.github.io/PDEPlayground/weights.html) compares strong and integral residuals at 10% observations. [Adaptive weighting](https://jinyoung-jeong.github.io/PDEPlayground/integral.html) compares fixed weights, adaptive weights and local mass balance.
+- To work offline, open `docs/hw2.html` in a modern browser. All 60 fits and the two videos are included. Full training checkpoints and private coursework are excluded.
+
+OpenAI Codex assisted with implementation, checks, figures, videos and writing.
+
+## HW1 · Viscous gravity current
+
 **MECH0790, Homework 1** • Viscous gravity currents on a horizontal or inclined plane
 
 브라우저에서 얇은 액막이 중력에 의해 퍼지는 과정을 계산한다. 한국어와 영어를 전환할 수 있다. 계산에는 인터넷이나 서버가 필요하지 않다. 수평면에서는 같은 두께 기준으로 반경을 검산하고, 경사면에서는 전선의 위치를 시간에 따라 추적한다. 바탕막 효과는 같은 봉우리의 초과 두께로 비교한다.
@@ -8,7 +22,7 @@
 
 ## Run the viewer
 
-The viewer starts at 10 s. Press Play to restart from release. The current A/B relative L₂ gap uses B as the denominator. The flat check always compares a circular release at 10 s with its exact solution. Open **More** beside the presets or the plot tabs for extra experiments and views. On phones, switch between A and B or use Profile to see both curves together.
+The HW1 viewer starts at 10 s. Press Play to restart from release. The A/B relative L₂ gap uses the norm of B as the denominator. When B is an imported prediction, the relative error uses the norm of the FVM reference A instead. The HW1 signed difference map always shows A − B. The flat check always compares a circular release at 10 s with its exact solution. Open **More** beside the presets or the plot tabs for extra experiments and views. On phones, switch between A and B or use Profile to see both curves together.
 
 
 Open [docs/index.html](docs/index.html) in a modern browser. All plot and solver code is local. The standalone file executes the numerical kernel in the page. A static HTTP host runs it in a Web Worker. For a local server, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open [the local viewer](http://127.0.0.1:8000/).

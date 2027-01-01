@@ -99,8 +99,8 @@ function resetPreset(id){
 function projected(src,m,n){
  return m===n?src:Film.resample(src,n);
 }
-function gap(x,y){
- let e=0,d=0;for(let i=0;i<x.length;i++){e+=(x[i]-y[i])**2;d+=y[i]**2}
+function gap(x,y,reference=y){
+ let e=0,d=0;for(let i=0;i<x.length;i++){e+=(x[i]-y[i])**2;d+=reference[i]**2}
  return d>0?Math.sqrt(e/d):e?Infinity:0;
 }
 function configEqual(a,b){
@@ -275,10 +275,10 @@ function draw(){
    paint($('plot1'),left,{physical:experiment.left.frames[f]});
    paint($('plot2'),right,{physical:experiment.right.frames[f],sampled:c==='exact'});
  }
- const rel=gap(x,y);
+ const rel=gap(x,y,pred?x:y);
  const measure=c==='exact'?L('해석해 대비 상대 오차','Relative error vs exact'):
   c==='grid'?L('격자 간 상대 차이','Relative grid gap'):
-  pred?L('예측 대비 상대 차이','Relative gap vs prediction'):
+  pred?L('수치해 대비 예측 상대 오차','Prediction error vs FVM'):
   excess?L('조건 간 상대 차이 · 초과 두께','Across conditions · excess'):
   L('조건 간 상대 차이 · 전체 두께','Across conditions · total');
  const readout=measure+'　L₂ '+(Number.isFinite(rel)?pct(rel):'—');
